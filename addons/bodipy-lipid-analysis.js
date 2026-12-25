@@ -24,11 +24,11 @@
     {"key":"mode","label":"分析模式 / Analysis mode","type":"choice","options":["Lipid load / 脂质负荷","Droplets / 独立脂滴","Clusters / 聚集区域"],"default":"Lipid load / 脂质负荷"},
     {"key":"tm","label":"阈值方式 / Threshold","type":"choice","options":["Fixed raw / 固定原始阈值","Otsu per ROI / 每ROI自动"],"default":"Fixed raw / 固定原始阈值"},
     {"key":"th","label":"原始阈值 / Raw threshold","type":"number","default":100,"min":0,"step":1,"when":{"key":"tm","is":"Fixed raw / 固定原始阈值"}},
-    {"key":"bgm","label":"背景方式 / Background","type":"choice","options":["Background ROIs / 背景ROI","Typed raw / 输入原始值","Darkest 2% / 最暗2%","None / 不扣除"],"default":"Background ROIs / 背景ROI"},
+    {"key":"bgm","label":"背景方式 / Background","type":"choice","options":["Background ROIs / 背景ROI","Typed raw / 输入原始值","Darkest 2% / 最暗2%","None / 不扣除"],"default":"Darkest 2% / 最暗2%"},
     {"key":"bg","label":"背景原始值 / Raw background","type":"number","default":0,"min":0,"step":1,"when":{"key":"bgm","is":"Typed raw / 输入原始值"}},
     {"key":"min","label":"最小连通面积(px²) / Minimum area","type":"number","default":3,"min":1,"step":1},
     {"key":"max","label":"最大独立脂滴面积(px²) / Maximum droplet area","type":"number","default":3000,"min":1,"step":1,"when":{"key":"mode","is":"Droplets / 独立脂滴"}},
-    {"key":"edge","label":"排除触边对象 / Exclude edge objects","type":"check","default":true}
+    {"key":"edge","label":"排除触边对象 / Exclude edge objects","type":"check","default":false}
   ]
 }
 */
