@@ -1,0 +1,73 @@
+# ZN BioMed Addons · 生物医学科研图像分析插件库
+
+独立的 [ZN Viewer](https://github.com/shenxicao/zn-viewer) 科研专项 JavaScript 插件库。**ZN Viewer 是独立上游项目，本仓库不是其官方插件包。**
+
+Independent experimental add-ons for ZN Viewer. **This repository is not affiliated with or endorsed by the ZN Viewer maintainers.**
+
+## 安装 / Installation
+
+1. 安装或打开 ZN Viewer 2.8.6 或兼容版本。
+2. 在本仓库 `addons/` 内选择对应的 `.js` 文件，点击 GitHub 的 **Raw → Save as**（或下载仓库 ZIP）。
+3. 在 ZN Viewer 使用 **Find a function** (`Ctrl+K`) → **Paste an add-on** 粘贴插件源代码；或使用软件的 **Write an add-on / Open folder** 等导入个人插件功能。
+4. 选择原始荧光图像的通道，先在少量代表视野中检查分割叠加图、背景、阈值和饱和比例，再对同一实验条件的图像批量处理。
+
+Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker; it does not provide external Python, network, or arbitrary file access.
+
+## 插件 / Add-ons
+
+| 文件 / File | 显示名称 / Display name | 功能 / Outputs | 状态 / Status |
+|---|---|---|---|
+| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, background-corrected MFI/IntDen, positive area, optional connected droplets/clusters | v0.1.0 synthetic checks only |
+| [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.1.0 synthetic checks only |
+
+**中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
+
+## BODIPY 模式 / Analysis modes
+
+- **Lipid load / 脂质负荷（推荐默认）**：适合大片、弥散或粘连BODIPY阳性信号。输出荧光强度、校正积分强度、阳性面积，不声称每个连通区域是一颗脂滴。
+- **Droplets / 独立脂滴**：适合可分辨的分散脂滴。输出符合大小限制的连通对象数、面积、平均强度；紧贴的真实脂滴可能被计为同一个对象。
+- **Clusters / 聚集区域**：统计连通的阳性区域，计数仅代表图像连通域，不代表脂滴数量。
+
+主要输出解释：
+- `field_MFI_raw`：整个ROI的平均原始荧光（包括非阳性区域）。
+- `field_MFI_bg_corrected`：整个ROI的原始均值减背景。
+- `field_integrated_bg_corrected`：整个ROI原始像素总和减去背景 × ROI像素数。
+- `positive_MFI_bg_corrected`：符合阈值和面积过滤的阳性像素平均荧光减背景。
+- `positive_area_percent`：阳性像素 / ROI所有像素 × 100。
+- `connected_region_candidates`：连通对象候选数量；不可直接解释为真实脂滴数。
+
+**注意：** 默认自动背景是当前ROI最暗的2%像素估计。定量投稿时，优先在同一拍摄设置下按一致规则使用明确的无细胞背景ROI或预先设定的背景方案。阈值跨组比较建议使用经过对照实验校准的固定原始阈值，而不是为每张图像单独调整至期望的组间趋势。
+
+## 统计和使用边界 / Important limitations
+
+- 原始8/16-bit像素用于测量，分割叠加图只用于检查，**不能使用调整过色彩或压缩后的Merge截图替代原始定量图**。
+- 仅包含**二维当前截面或投影**的定量；投影与原始 Z 堆栈的三维信息不等价。
+- 脂滴颗粒计数在大片聚集信号中不可信，因此默认不强制进行对象分裂。
+- Filipin染色用于表征可检测游离/未酯化胆固醇的**相对荧光指标**，不能直接换算成胆固醇绝对浓度。
+- 如果只有DAPI核数，没有细胞边界ROI，不应把视野MFI或按核数归一化的结果称作真实逐细胞MFI。
+- 源码合成数据测试**不是**实际显微镜图像准确性验证。插件在独立人工标注、对照软件和真实组织/细胞数据验证前，均为研究试用版本。
+- 按生物学独立重复进行组间推断，不能直接把每个视野、脂滴或细胞当作独立动物/实验重复。
+
+## 自测 / Run tests
+
+```bash
+node tests/check_addons.js
+```
+
+检查插件头部 JSON、JS 语法、唯一 ID、内置 `check()` 已知答案测试。
+
+## 规划 / Roadmap
+
+1. Stage 1.1 BODIPY（当前：首个候选插件）
+2. Stage 1.2 Filipin（当前：首个候选插件）
+3. Stage 1.3 Three-channel nuclear/cytoplasmic ratio：DAPI＋细胞边界染色＋目标蛋白；需明确候选胞质Mask与真实完整细胞边界的区别。
+4. Stage 1.4–1.6 IBA1/CD68、IBA1/Aβ、mCherry-GFP-LC3。
+5. 实际图像验证、中文版说明、必要的精修/扩展接口评估。
+
+## 许可证 / License
+
+本仓库新编写的插件代码以 MIT 授权。原版 ZN Viewer 及其他第三方项目保留各自版权和授权；原软件源码未直接复制到此仓库。
+
+## 反馈 / Feedback
+
+欢迎提交包含原图的获取方式（请确保允许共享）、原始位深、实验目标、期望指标、人工标注或独立对照的 Issues。不要只依据想得到的组间变化调整分割算法。
