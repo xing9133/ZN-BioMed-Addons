@@ -17,8 +17,8 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 
 | 文件 / File | 显示名称 / Display name | 功能 / Outputs | 状态 / Status |
 |---|---|---|---|
-| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, background-corrected MFI/IntDen, positive area, optional connected droplets/clusters | v0.2.0 synthetic checks only |
-| [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 synthetic checks only |
+| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.3.0 candidate |
+| [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -90,3 +90,24 @@ BODIPY positive burden is independent of object filters. Both plugins require an
 | [Microglia morphology](addons/microglia-morphology.js) | 0.1.0 | 3 | Zhang-Suen thinning, approximate graph length; no soma segmentation, branch graph or Sholl |
 
 All seven candidate plugins have 31 synthetic known-answer checks in total. Real-image validation, independent numerical comparison and desktop import remain pending. These are not production-validated scientific tools.
+
+## Stage 1.8 / Stage 2 development status
+
+| Module | Version | Added capability | Scientific status |
+|---|---|---|---|
+| [BODIPY](addons/bodipy-lipid-analysis.js) | 0.3.0 | Optional distance-seeded splitting, original burden retained | synthetic fixtures only |
+| [LC3](addons/tandem-lc3.js) | 0.2.0 | Optional split and per-split red/green classification | synthetic fixtures only |
+| [Three-channel N/C](addons/nuclear-cytoplasmic-precision.js) | 0.2.0 | Optional touching-nuclear split | synthetic fixtures only |
+| [Microglia morphology](addons/microglia-morphology.js) | 0.2.0 | Preliminary 2D radial skeleton crossings with centroid proxy | synthetic fixtures only |
+| [IBA1/Aβ](addons/iba1-abeta.js) | 0.2.0 | Connected plaque candidates and anisotropic calibrated distance bands | synthetic fixtures only |
+| [IBA1/CD68](addons/iba1-cd68.js) | 0.1.0 | 2D binary overlap | synthetic fixtures only |
+| [Filipin](addons/filipin-cholesterol.js) | 0.2.0 | Relative fluorescence and positive area | synthetic fixtures only |
+
+Automated regression commands:
+
+```bash
+node tests/check_addons.js
+node tests/integration_validation.js
+```
+
+The independent integration fixtures cover 7 modules and 14 numerical assertions plus table/image dimensions. **Neither synthetic self-tests nor integration fixtures substitute for real-microscope validation, Fiji/CellProfiler comparison or actual ZN Viewer desktop import.** See [Stage 2 scientific validation matrix](docs/stage2-validation-matrix.md).
