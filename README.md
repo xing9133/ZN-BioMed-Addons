@@ -17,8 +17,8 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 
 | 文件 / File | 显示名称 / Display name | 功能 / Outputs | 状态 / Status |
 |---|---|---|---|
-| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, background-corrected MFI/IntDen, positive area, optional connected droplets/clusters | v0.1.0 synthetic checks only |
-| [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.1.0 synthetic checks only |
+| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, background-corrected MFI/IntDen, positive area, optional connected droplets/clusters | v0.2.0 synthetic checks only |
+| [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 synthetic checks only |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -32,7 +32,7 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 - `field_MFI_raw`：整个ROI的平均原始荧光（包括非阳性区域）。
 - `field_MFI_bg_corrected`：整个ROI的原始均值减背景。
 - `field_integrated_bg_corrected`：整个ROI原始像素总和减去背景 × ROI像素数。
-- `positive_MFI_bg_corrected`：符合阈值和面积过滤的阳性像素平均荧光减背景。
+- `positive_MFI_bg_corrected`：符合阈值的阳性像素平均荧光减背景。
 - `positive_area_percent`：阳性像素 / ROI所有像素 × 100。
 - `connected_region_candidates`：连通对象候选数量；不可直接解释为真实脂滴数。
 
@@ -71,3 +71,7 @@ node tests/check_addons.js
 ## 反馈 / Feedback
 
 欢迎提交包含原图的获取方式（请确保允许共享）、原始位深、实验目标、期望指标、人工标注或独立对照的 Issues。不要只依据想得到的组间变化调整分割算法。
+
+## v0.2.0 update
+
+BODIPY positive burden is independent of object filters. Both plugins require an explicit detector ceiling for saturation estimates; unknown ceiling returns an undefined saturation value. Otsu is the initial preview default, not a validated universal threshold. BODIPY: 8 synthetic checks; Filipin: 6 synthetic checks. Real microscopy and desktop import validation remain pending.
