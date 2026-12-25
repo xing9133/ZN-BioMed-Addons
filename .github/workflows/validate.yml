@@ -13,3 +13,6 @@ jobs:
           node-version: '22'
       - name: Validate bilingual metadata and synthetic known-answer tests
         run: node tests/check_addons.js
+
+      - name: Execute independent reference fixtures and output-shape tests
+        run: node tests/integration_validation.js
