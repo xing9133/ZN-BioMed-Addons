@@ -1,0 +1,64 @@
+/* ZN-ADDON
+{
+  "id": "biomed-filipin",
+  "name": "Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence",
+  "version": "0.1.0",
+  "api": 1,
+  "purpose": "Measure native filipin fluorescence (field MFI, positive area, corrected integrated intensity) as a relative proxy for accessible unesterified cholesterol. Filipin荧光强度及阳性面积定量。",
+  "author": "ZN-BioMed-Addons contributors",
+  "license": "MIT",
+  "keywords": ["filipin","cholesterol","free cholesterol","unesterified cholesterol","intensity","游离胆固醇","荧光强度"],
+  "references": ["Otsu N (1979) IEEE Trans Syst Man Cybern 9:62-66. doi:10.1109/TSMC.1979.4310076"],
+  "method": [
+    "Quantify native raw pixel fluorescence within each analysis region (or entire image). 原始荧光像素定量。",
+    "Positive mask: signal > raw fixed threshold, or Otsu threshold per region. 阳性区域使用固定或Otsu阈值。",
+    "Corrected MFI = raw MFI - background; corrected IntDen = sum(raw) - pixel count x background. 背景扣除后保留符号。",
+    "Filipin fluorescence is a relative proxy for accessible unesterified cholesterol, not a calibrated cholesterol mass. Filipin信号不是绝对胆固醇浓度。"
+  ],
+  "tested": "Hand-calculated synthetic examples in check(); independent microscopy validation pending",
+  "needs":{"pixels":"frame","channels":1,"regions":0},
+  "inputs":[
+    {"key":"ch","label":"Filipin通道 / Filipin channel","type":"channel","default":0},
+    {"key":"method","label":"阈值方式 / Threshold","type":"choice","options":["Fixed raw / 固定原始阈值","Otsu per ROI / 每ROI自动"],"default":"Fixed raw / 固定原始阈值"},
+    {"key":"threshold","label":"原始阈值 / Raw threshold","type":"number","default":100,"min":0,"step":1,"when":{"key":"method","is":"Fixed raw / 固定原始阈值"}},
+    {"key":"backgroundMode","label":"背景 / Background","type":"choice","options":["Darkest 2% / 最暗2%","Background ROIs / 背景ROI","Typed raw / 输入值","None / 无"],"default":"Darkest 2% / 最暗2%"},
+    {"key":"background","label":"背景原始值 / Raw background","type":"number","default":0,"min":0,"step":1,"when":{"key":"backgroundMode","is":"Typed raw / 输入值"}}
+  ]
+}
+*/
+function pct(a,q){const v=Array.from(a).sort((x,y)=>x-y);if(!v.length)return NaN;const x=(v.length-1)*q,k=Math.floor(x);return v[k]+(v[Math.min(v.length-1,k+1)]-v[k])*(x-k);}
+function otsu(v){let lo=Infinity,hi=-Infinity;for(const x of v){if(x<lo)lo=x;if(x>hi)hi=x;}if(!(hi>lo))return lo;const h=new Float64Array(256),step=(hi-lo)/256;for(const x of v)h[Math.min(255,Math.floor((x-lo)/step))]++;let total=0;for(let k=0;k<256;k++)total+=h[k]*(lo+(k+.5)*step);let weight=0,sum=0,best=-1,bk=0;for(let k=0;k<255;k++){weight+=h[k];sum+=h[k]*(lo+(k+.5)*step);if(!weight||weight===v.length)continue;const v2=weight*(v.length-weight)*(sum/weight-(total-sum)/(v.length-weight))**2;if(v2>best){best=v2;bk=k;}}return lo+(bk+.5)*step;}
+function run(input){
+  const w=input.image.width,h=input.image.height,n=w*h,p=input.params,P=input.pixels[p.ch];
+  if(!P||P.length!==n)throw Error("需要有效单平面Filipin通道 / Valid 2D channel required.");
+  const ana=input.regions.filter(r=>!r.background),regs=ana.length?ana:[{name:"Whole image / 全图",pixels:Array.from({length:n},(_,i)=>i)}];
+  const bgids=input.regions.filter(r=>r.background).flatMap(r=>r.pixels),bgPixels=bgids.filter(i=>i>=0&&i<n).map(i=>P[i]);
+  if(p.backgroundMode.indexOf("Background ROIs")===0&&!bgPixels.length)throw Error("请绘制背景ROI或更换背景方式 / Draw background ROI or change mode.");
+  const bgConst=p.backgroundMode.indexOf("Background ROIs")===0?bgPixels.reduce((a,b)=>a+b,0)/bgPixels.length:
+    p.backgroundMode.indexOf("Typed")===0?p.background:p.backgroundMode.indexOf("None")===0?0:NaN;
+  if(Number.isFinite(bgConst)&&bgConst<0)throw Error("背景不能为负");
+  const result=[],used=[],positive=new Uint8Array(n),rawMax=P.BYTES_PER_ELEMENT===2?65535:255;
+  const pixelArea=input.image.pixelSizeUm,areaUm2=pixelArea&&pixelArea.length===2&&pixelArea.every(x=>Number.isFinite(x)&&x>0)?pixelArea[0]*pixelArea[1]:NaN;
+  for(const r of regs){
+    const present=new Uint8Array(n),ids=[];for(const i of r.pixels)if(Number.isInteger(i)&&i>=0&&i<n&&!present[i]){present[i]=1;ids.push(i);}
+    if(!ids.length)continue;
+    const raw=ids.map(i=>P[i]),b=Number.isFinite(bgConst)?bgConst:pct(raw,.02),threshold=p.method.indexOf("Fixed")===0?p.threshold:otsu(raw);
+    if(!Number.isFinite(b)||!Number.isFinite(threshold)||b<0||threshold<0)throw Error("背景或阈值无效");
+    let npos=0,positiveSum=0;for(const i of ids)if(P[i]>threshold){positive[i]=1;npos++;positiveSum+=P[i];}
+    const sum=raw.reduce((a,x)=>a+x,0),total=ids.length;
+    result.push([r.name,total,npos,100*npos/total,Number.isFinite(areaUm2)?npos*areaUm2:NaN,sum/total,sum/total-b,sum-total*b,npos?positiveSum/npos:NaN,npos?positiveSum/npos-b:NaN,positiveSum-npos*b,100*raw.filter(v=>v>=rawMax).length/total,threshold,b]);
+    used.push({name:r.name+" raw threshold",value:threshold},{name:r.name+" raw background",value:b});
+  }
+  if(!result.length)throw Error("无有效分析区域 / No eligible ROI.");
+  const rgb=new Uint8Array(n*3);for(let i=0;i<n;i++){const g=Math.max(0,Math.min(220,Math.round(P[i]/rawMax*220))),k=i*3;rgb[k]=positive[i]?255:g;rgb[k+1]=positive[i]?180:g;rgb[k+2]=positive[i]?0:g;}
+  return {used,notes:[
+    "Filipin荧光是可检测未酯化胆固醇的相对指标，不是绝对浓度 / Relative unesterified cholesterol probe, not an absolute assay.",
+    "视野整体MFI使用所有ROI像素；阳性MFI只计算阈值以上像素 / Field and positive-pixel MFI are distinct.",
+    "背景扣除后负值不截断；应固定成像、阈值和对照条件 / No clipping of negative corrected values; standardize acquisition and controls.",
+    "本插件不将弥散信号伪装为独立胆固醇颗粒 / No particle counts are inferred from diffuse staining."
+  ],tables:[{name:"Filipin荧光结果 / Filipin fluorescence",columns:["ROI","ROI_area_px2","positive_area_px2","positive_area_percent","positive_area_um2","field_MFI_raw","field_MFI_bg_corrected","field_integrated_bg_corrected","positive_MFI_raw","positive_MFI_bg_corrected","positive_integrated_bg_corrected","saturated_percent","threshold_raw","background_raw"],rows:result}],images:[{name:"Filipin阳性区域 / Filipin positive-mask overlay",width:w,height:h,data:rgb}]};
+}
+function check(){
+  const input={image:{width:2,height:2,pixelSizeUm:[.5,.5]},pixels:[Uint8Array.from([0,5,10,15])],regions:[],params:{ch:0,method:"Fixed raw / 固定原始阈值",threshold:7,backgroundMode:"Typed raw / 输入值",background:2}};
+  const q=run(input).tables[0].rows[0];return [{name:"field MFI",got:q[5],expected:7.5,tolerance:1e-9},{name:"positive pixels",got:q[2],expected:2,tolerance:0},{name:"positive fraction",got:q[3],expected:50,tolerance:0},{name:"field corrected sum",got:q[7],expected:22,tolerance:0},{name:"positive corrected mean",got:q[9],expected:10.5,tolerance:0}];
+}
