@@ -75,3 +75,7 @@ node tests/check_addons.js
 ## v0.2.0 update
 
 BODIPY positive burden is independent of object filters. Both plugins require an explicit detector ceiling for saturation estimates; unknown ceiling returns an undefined saturation value. Otsu is the initial preview default, not a validated universal threshold. BODIPY: 8 synthetic checks; Filipin: 6 synthetic checks. Real microscopy and desktop import validation remain pending.
+
+## Three-channel N/C ratio v0.1.0
+
+[三通道核质比 / Three-channel N/C ratio](addons/nuclear-cytoplasmic-precision.js): nucleus-seeded foreground-constrained breadth-first segmentation, fixed raw thresholds, per-cell corrected MFI and N/C ratio. Five synthetic checks passed. Not equivalent to CellProfiler Propagation; touching nuclei are not split, sparse actin staining may underestimate cytoplasm, and actual ZN Viewer import and real-image validation remain pending.
