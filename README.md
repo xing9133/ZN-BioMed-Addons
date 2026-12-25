@@ -79,3 +79,14 @@ BODIPY positive burden is independent of object filters. Both plugins require an
 ## Three-channel N/C ratio v0.1.0
 
 [三通道核质比 / Three-channel N/C ratio](addons/nuclear-cytoplasmic-precision.js): nucleus-seeded foreground-constrained breadth-first segmentation, fixed raw thresholds, per-cell corrected MFI and N/C ratio. Five synthetic checks passed. Not equivalent to CellProfiler Propagation; touching nuclei are not split, sparse actin staining may underestimate cytoplasm, and actual ZN Viewer import and real-image validation remain pending.
+
+## Stage 1.4–1.7 experimental candidates
+
+| Plugin | Version | Synthetic checks | Limitations |
+|---|---|---|---|
+| [IBA1/CD68](addons/iba1-cd68.js) | 0.1.0 | 3 | 2D overlap only |
+| [IBA1/Aβ](addons/iba1-abeta.js) | 0.1.0 | 3 | No plaque instance or distance analysis |
+| [Tandem LC3](addons/tandem-lc3.js) | 0.1.0 | 3 | Connected red objects; no touching-object separation or flux inference |
+| [Microglia morphology](addons/microglia-morphology.js) | 0.1.0 | 3 | Zhang-Suen thinning, approximate graph length; no soma segmentation, branch graph or Sholl |
+
+All seven candidate plugins have 31 synthetic known-answer checks in total. Real-image validation, independent numerical comparison and desktop import remain pending. These are not production-validated scientific tools.
