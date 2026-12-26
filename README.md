@@ -17,17 +17,17 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 
 | 文件 / File | 显示名称 / Display name | 功能 / Outputs | 状态 / Status |
 |---|---|---|---|
-| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.3.0 candidate |
+| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.4.0 candidate |
 | [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 candidate |
-| [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.2.0 candidate |
+| [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.3.0 candidate |
 | [iba1-cd68.js](addons/iba1-cd68.js) | IBA1/CD68 | 2D overlap and CD68 signal within IBA1 mask | v0.1.0 candidate |
 | [iba1-abeta.js](addons/iba1-abeta.js) | IBA1/Aβ | Overlap, plaque candidates, distance bands | v0.2.0 candidate |
-| [tandem-lc3.js](addons/tandem-lc3.js) | 双荧光LC3 / Tandem LC3 | Red-only and red/green object candidates | v0.2.0 candidate |
-| [microglia-morphology.js](addons/microglia-morphology.js) | 小胶质细胞形态 / Microglia morphology | Preliminary skeleton and radial crossing analysis | v0.2.0 candidate |
+| [tandem-lc3.js](addons/tandem-lc3.js) | 双荧光LC3 / Tandem LC3 | Red-only and red/green object candidates | v0.3.0 candidate |
+| [microglia-morphology.js](addons/microglia-morphology.js) | 小胶质细胞形态 / Microglia morphology | Preliminary skeleton and radial crossing analysis | v0.3.0 candidate |
 | [jc1-ratio.js](addons/jc1-ratio.js) | JC-1膜电位 / JC-1 ratio | Corrected red/green ratio | v0.1.0 candidate |
 | [c11-bodipy-oxidation.js](addons/c11-bodipy-oxidation.js) | C11-BODIPY氧化 / C11-BODIPY oxidation | Corrected green/red ratio | v0.1.0 candidate |
 | [oxidative-probe.js](addons/oxidative-probe.js) | ROS/MitoSOX | Relative fluorescence and burden | v0.1.1 candidate |
-| [multimarker-nuclei.js](addons/multimarker-nuclei.js) | 多标记核阳性 / Multi-marker nuclei | EdU/Ki67/TUNEL, double-positive nuclei | v0.1.0 candidate |
+| [multimarker-nuclei.js](addons/multimarker-nuclei.js) | 多标记核阳性 / Multi-marker nuclei | EdU/Ki67/TUNEL, double-positive nuclei | v0.2.0 candidate |
 | [live-dead.js](addons/live-dead.js) | 活死细胞核计数 / Live-dead nuclear counting | Total + PI/SYTOX-positive nuclei | v0.1.0 candidate |
 | [gamma-h2ax.js](addons/gamma-h2ax.js) | γH2AX核内斑点 / γH2AX nuclear foci | Foci per scorable nucleus, high coverage flag | v0.1.0 candidate |
 | [mitotracker-network.js](addons/mitotracker-network.js) | 线粒体网络 / MitoTracker network | Footprint, skeleton length, components, junctions | v0.1.0 candidate |
@@ -51,6 +51,9 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 | [fluoro-jade-c.js](addons/fluoro-jade-c.js) | Fluoro-Jade C神经变性 / FJC degeneration | Fluorescence burden and candidate density | v0.1.0 candidate |
 | [luxol-fast-blue.js](addons/luxol-fast-blue.js) | LFB髓鞘染色 / LFB myelin area | Blue stain burden within verified white matter | v0.1.0 candidate |
 | [brain-region-summary.js](addons/brain-region-summary.js) | 脑区ROI汇总 / Brain region ROI summary | Anatomical label union, area-weighted summary | v0.1.0 candidate |
+| [zstack-volume.js](addons/zstack-volume.js) | Z-Stack三维荧光体积 / Z-stack fluorescence volume | Positive voxel volume, 6-connected candidates | v0.1.0 candidate |
+| [zstack-colocalization.js](addons/zstack-colocalization.js) | Z-Stack三维共定位 / Z-stack colocalization | Intersection volume, Pearson, thresholded Manders | v0.1.0 candidate |
+| [fluorescence-batch-qc.js](addons/fluorescence-batch-qc.js) | 荧光批处理质控 / Fluorescence batch QC | Clipping, background, intensity and contrast | v0.1.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -182,4 +185,14 @@ Seven independent candidates: H-DAB optical-density area/IOD, per-cell ROI H-sco
 
 Seven candidates: Nissl color-positive profiles, TTC indirect edema correction, Golgi 2D skeleton and graph paths, manually verified dendritic spine density, Fluoro-Jade C positive burden, LFB white-matter area and anatomical ROI union summaries. TTC requires named ipsi, contra, infarct masks (or explicit pale RGB preview); no full-brain volume inferred from one section. Spine density requires calibrated manually traced lines and individual verified spine ROIs. Nissl/FJC candidate profiles are not definitive neuron counts. No automatic brain atlas identification or pathology grading. See [Stage 6 methods](docs/stage6-neural-histology.md).
 
-**Current development status:** 34 research candidates, 250 embedded known-answer checks and 89 integration assertions across 30 modules passed locally. Desktop import and real scientific validation pending. Next development: advanced quantitative imaging and scientific validation.
+**Stage 6 historical status:** 34 research candidates, 250 embedded known-answer checks and 89 integration assertions across 30 modules passed locally. Desktop import and real scientific validation pending. Next development: advanced quantitative imaging and scientific validation.
+
+## Stage 7 — precision, stacks and scientific QC
+
+- Updated BODIPY, three-channel N/C, tandem LC3 and multi-marker nuclei: component-local distance transform and plateau marker suppression, deterministic flooding with exact area conservation. BODIPY v0.4.0 adds largest-positive-region fraction, raw region count and differentiated QC object labels; bulk intensity and area remain default, not a biological automatic droplet classifier.
+- Microglia v0.3.0 uses separate ROI skeleton graphs, diagonal shortcut suppression and optional verified soma mask (`cell1` and `cell1/soma`), soma area, process-edge length and radial crossings. No automatic soma segmentation.
+- New genuine Z-stack volume and Z-stack colocalization add-ons; 6-connected objects, raw Pearson and thresholded Manders, physical volume requires calibrated X/Y/Z. XY extrusion requires explicit user confirmation; no true 3D cell mask or 3D watershed yet. CPU candidate cap 16 million voxels.
+- New fluorescence batch QC: background, clipping, intensity and contrast; ZN native batch export, no automatic cross-file animal/group inference. Expanded metadata audit and integration coverage to all 37 add-ons.
+- Developer-only independent numerical reference script: `python tests/independent_numeric_reference.py` (requires NumPy/SciPy and Node only for validation; not needed to use plugins). [Stage 7 methods and verification](docs/stage7-precision-and-stacks.md).
+
+**Current development status:** 37 candidate add-ons; 289 embedded checks, 112 integration assertions across all 37 modules, and 180 separate NumPy/SciPy synthetic comparisons across 36 cases passed locally. Real microscopy, independent annotations/Fiji/QuPath, and actual desktop host import remain pending. Next stage: empirical validation and usability, not uncontrolled plugin proliferation.
