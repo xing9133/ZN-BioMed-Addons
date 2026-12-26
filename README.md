@@ -44,6 +44,13 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 | [picrosirius-red.js](addons/picrosirius-red.js) | 天狼猩红胶原 / Picrosirius red | Brightfield red and separate polarized candidate area | v0.1.0 candidate |
 | [he-tissue-nuclei.js](addons/he-tissue-nuclei.js) | HE组织及核候选 / H&E tissue and nuclei | Two-stain OD, nuclear candidates | v0.1.0 candidate |
 | [pas-positive-area.js](addons/pas-positive-area.js) | PAS阳性面积 / PAS positive area | Magenta candidate area, tissue coverage | v0.1.0 candidate |
+| [nissl-neuron-candidates.js](addons/nissl-neuron-candidates.js) | 尼氏染色神经元候选 / Nissl profile candidates | Color profile burden, density | v0.1.0 candidate |
+| [ttc-infarct.js](addons/ttc-infarct.js) | TTC脑梗死面积与水肿校正 / TTC infarct area | Manual lesion, pale preview, edema correction | v0.1.0 candidate |
+| [golgi-dendrite.js](addons/golgi-dendrite.js) | Golgi树突骨架 / Golgi dendrite skeleton | 2D skeleton length, paths, junction candidates | v0.1.0 candidate |
+| [dendritic-spine-density.js](addons/dendritic-spine-density.js) | 树突棘标注密度 / Dendritic spine annotation density | Verified markings per calibrated 10 µm dendrite | v0.1.0 candidate |
+| [fluoro-jade-c.js](addons/fluoro-jade-c.js) | Fluoro-Jade C神经变性 / FJC degeneration | Fluorescence burden and candidate density | v0.1.0 candidate |
+| [luxol-fast-blue.js](addons/luxol-fast-blue.js) | LFB髓鞘染色 / LFB myelin area | Blue stain burden within verified white matter | v0.1.0 candidate |
+| [brain-region-summary.js](addons/brain-region-summary.js) | 脑区ROI汇总 / Brain region ROI summary | Anatomical label union, area-weighted summary | v0.1.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -169,4 +176,10 @@ The independent integration fixtures cover 7 modules and 13 numerical assertions
 
 Seven independent candidates: H-DAB optical-density area/IOD, per-cell ROI H-score, Oil Red O, Masson, Picrosirius Red, H&E and PAS. All explicitly require three native R/G/B channels (split/import source RGB if ZN does not expose distinct planes; never use false-color fluorescence composites). White references per channel, fixed thresholds, tissue denominator choice, mask QC. IHC/H&E use two-vector nonnegative OD least-squares fitting; other stains use adjustable HSV color candidates rather than claiming stain-specific deconvolution. Polarized PSR requires a registered tissue ROI and does not identify collagen subtypes. H-score requires reviewed one-cell/compartment ROIs, no automatic cell segmentation. See [Stage 5 methods and workflow](docs/stage5-histology.md).
 
-**Current development status:** 27 experimental candidate add-ons; 203 embedded known-answer checks and 67 integration assertions across 23 modules passed locally. Actual ZN Viewer desktop import and real microscopy / Fiji / QuPath comparisons remain pending. Next: Stage 6 neural histology.
+**Stage 5 historical status:** 27 experimental candidate add-ons; 203 embedded known-answer checks and 67 integration assertions across 23 modules passed locally. Actual ZN Viewer desktop import and real microscopy / Fiji / QuPath comparisons remain pending. Next: Stage 6 neural histology.
+
+## Stage 6 — neural histology
+
+Seven candidates: Nissl color-positive profiles, TTC indirect edema correction, Golgi 2D skeleton and graph paths, manually verified dendritic spine density, Fluoro-Jade C positive burden, LFB white-matter area and anatomical ROI union summaries. TTC requires named ipsi, contra, infarct masks (or explicit pale RGB preview); no full-brain volume inferred from one section. Spine density requires calibrated manually traced lines and individual verified spine ROIs. Nissl/FJC candidate profiles are not definitive neuron counts. No automatic brain atlas identification or pathology grading. See [Stage 6 methods](docs/stage6-neural-histology.md).
+
+**Current development status:** 34 research candidates, 250 embedded known-answer checks and 89 integration assertions across 30 modules passed locally. Desktop import and real scientific validation pending. Next development: advanced quantitative imaging and scientific validation.
