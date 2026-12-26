@@ -32,6 +32,11 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 | [gamma-h2ax.js](addons/gamma-h2ax.js) | γH2AX核内斑点 / γH2AX nuclear foci | Foci per scorable nucleus, high coverage flag | v0.1.0 candidate |
 | [mitotracker-network.js](addons/mitotracker-network.js) | 线粒体网络 / MitoTracker network | Footprint, skeleton length, components, junctions | v0.1.0 candidate |
 | [lysotracker.js](addons/lysotracker.js) | 酸性细胞器 / LysoTracker acidic organelles | Raw/corrected fluorescence, area, object candidates | v0.1.0 candidate |
+| [transwell-migration-invasion.js](addons/transwell-migration-invasion.js) | Transwell迁移与侵袭 / Transwell migration and invasion | Cell candidates, stain coverage, density | v0.1.0 candidate |
+| [colony-formation.js](addons/colony-formation.js) | 克隆形成 / Colony formation assay | Colony candidates, coverage and size | v0.1.0 candidate |
+| [scratch-wound.js](addons/scratch-wound.js) | 划痕单图 / Scratch wound single frame | Gap area, projected width, matched baseline closure | v0.1.0 candidate |
+| [scratch-wound-timecourse.js](addons/scratch-wound-timecourse.js) | 划痕时间序列 / Scratch wound time course | Registered time-lapse, automatic first-frame baseline | v0.1.0 candidate |
+| [cell-roi-qc.js](addons/cell-roi-qc.js) | 细胞ROI质控 / Cell ROI quality control | Overlap, disconnected masks, border and area flags | v0.1.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -141,4 +146,14 @@ The independent integration fixtures cover 7 modules and 13 numerical assertions
 
 新增四个独立插件：Live-dead (总核+PI/SYTOX)，γH2AX (核内斑点)，MitoTracker (二维骨架网络)，LysoTracker (酸性细胞器负荷)。ROS v0.1.1 拒绝无效显式背景，不再自动回退至百分位数背景。Methods, QC colors, denominators and limitations: [Stage 3 methods](docs/stage3-functional-probes.md).
 
-**Current development status:** 15 candidate add-ons, 97 embedded known-answer checks, 25 integration numerical assertions across 11 modules. All are synthetic CPU tests, not empirical validation. ZN Viewer desktop import, real microscopy comparison and touching-nucleus refinement remain pending. The next candidate development stage is Transwell, wound healing and clonogenic assays.
+**Stage 3 historical status:** 15 candidate add-ons, 97 embedded known-answer checks, 25 integration numerical assertions across 11 modules. All are synthetic CPU tests, not empirical validation. ZN Viewer desktop import, real microscopy comparison and touching-nucleus refinement remain pending. The next candidate development stage is Transwell, wound healing and clonogenic assays.
+
+## Stage 4 — cell functional assays
+
+- Transwell migration and invasion share endpoint segmentation. Crystal violet dark-mode or fluorescence bright-mode; candidate counts, raw stain burden, size/edge filters and density. No automatic biological differentiation of invasion vs migration.
+- Colony formation: size-filtered connected candidate colonies, not proof of the ≥50-cell criterion. Report plating efficiency/surviving fraction only with experimental denominator information.
+- Scratch wound: single-frame projected width and area; optional matched baseline, plus separate registered movie plugin for first-frame normalization. QC flags block closure; no automatic registration. A supplied baseline is in pixels² with the same ROI and pixel size.
+- Cell morphology: use the upstream **Count and measure objects** (`object-shapes`) for perimeter, circularity, aspect ratio, Feret and solidity. New ROI-QC plugin audits masks for overlapping/disconnected/truncated regions instead of duplicating shape calculations.
+- For batch use, fix calibrated thresholds across comparison groups, inspect QC masks and aggregate within biological replicates. See [Stage 4 methods and workflow](docs/stage4-cell-functional-assays.md).
+
+**Current development status:** 20 experimental candidate add-ons; 141 embedded numerical checks and 44 integration assertions across 16 modules passed locally. Physical microscopy validation and ZN Viewer desktop import still pending. Stage 5 planned: IHC and histochemical stains.
