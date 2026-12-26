@@ -13,6 +13,29 @@ jobs:
           node-version: '22'
       - name: Validate bilingual metadata and synthetic known-answer tests
         run: node tests/check_addons.js
-
       - name: Execute independent reference fixtures and output-shape tests
         run: node tests/integration_validation.js
+  empirical:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validation dependencies
+        run: python -m pip install numpy scipy pillow
+      - name: Independent synthetic comparisons
+        run: python tests/independent_numeric_reference.py
+      - name: Verify pinned upstream parser and result sanitizer
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/shenxicao/zn-viewer/30fa147b1335b56862718922aaaa075a9a80c0cd/src/addon_core.js -o /tmp/addon_core.js
+          test "$(git hash-object /tmp/addon_core.js)" = 53dff854a4bf1a77c8dc1f0615c19b3b9e328f97
+          ZN_ADDON_CORE=/tmp/addon_core.js node tests/integration_validation.js
+      - name: Real public IHC image arithmetic benchmark
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/scikit-image/scikit-image/v0.23.2/skimage/data/ihc.png -o /tmp/ihc.png
+          echo 'f8dd1aa387ddd1f49d8ad13b50921b237df8e9b262606d258770687b0ef93cef  /tmp/ihc.png' | sha256sum -c -
+          python tests/real_image_validation.py ihc /tmp/ihc.png

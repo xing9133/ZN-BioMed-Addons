@@ -2,7 +2,7 @@
 {
   "id": "biomed-ihc-dab-area",
   "name": "IHC DAB面积及光密度 / IHC DAB area and OD",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": 1,
   "purpose": "H-DAB stain OD and tissue fraction / DAB阳性面积及光密度",
   "author": "ZN-BioMed-Addons contributors",
@@ -14,7 +14,7 @@
   "method": [
     "White-reference normalized natural-log OD; nonnegative two-stain least squares; raw area and integrated stain OD with tissue denominator; residual QC."
   ],
-  "tested": "Synthetic known-answer fixtures only; real histology validation pending",
+  "tested": "Known-answer synthetic fixtures and independent SciPy NNLS on public FHL2 DAB histology; no pathologist ground truth.",
   "needs": {
     "pixels": "frame",
     "channels": 3,
@@ -189,9 +189,10 @@ function separate(od,v){const {a,b,d,dot}=v,A=dot(od,a),B=dot(od,b),det=1-d*d,h=
 function synth(H,S,v){return [0,1,2].map(k=>255*Math.exp(-H*v.a[k]-S*v.b[k]))}
 function defaultStains(){return {h1:.65111,h2:.70119,h3:.29049,s1:.26917,s2:.56824,s3:.77759}}
 
-function run(input){const c=setup(input),p=c.p,v=vectors(p),rows=[];finite(p,["tissue","pos","res"]);if(p.pos<=0)throw Error("Positive OD threshold required");
- for(const r of regions(c)){let n=0,t=0,k=0,sum=0,ps=0,err=0,high=0,dark=0,above=0;for(const i of ids(r,c)){n++;const x=sample(c,i);dark+=Number(x.dark);above+=Number(x.above);if(!onTissue(c,x))continue;t++;const q=separate(x.od,v);sum+=q.s;err+=q.res;high+=Number(q.res>p.res);const positive=q.s>=p.pos;if(positive){k++;ps+=q.s}paint(c,i,positive?0:120,positive?220:120,positive?0:120);if(q.res>p.res)paint(c,i,220,90,180)}
+function run(input){const c=setup(input),p=c.p,v=vectors(p),rows=[],binary=new Uint8Array(3*c.n);finite(p,["tissue","pos","res"]);if(p.pos<=0)throw Error("Positive OD threshold required");
+ for(const r of regions(c)){let n=0,t=0,k=0,sum=0,ps=0,err=0,high=0,dark=0,above=0;for(const i of ids(r,c)){n++;const x=sample(c,i);dark+=Number(x.dark);above+=Number(x.above);if(!onTissue(c,x))continue;t++;const q=separate(x.od,v);sum+=q.s;err+=q.res;high+=Number(q.res>p.res);const positive=q.s>=p.pos;if(positive){k++;ps+=q.s;binary.fill(255,3*i,3*i+3)}paint(c,i,positive?0:120,positive?220:120,positive?0:120);if(q.res>p.res)paint(c,i,220,90,180)}
   rows.push([r?.name||"Whole image",n,t,avg(100*t,n),k,avg(100*k,t),k*c.scale,avg(sum,t),avg(ps,k),sum,ps,avg(err,t),avg(100*high,t),avg(100*dark,n),avg(100*above,n),t*c.scale]);
  }
- return finish(c,[table("IHC / 免疫组化",["ROI","ROI_px","tissue_px","tissue_percent_ROI","DAB_positive_px","DAB_area_percent_tissue","DAB_area_um2","tissue_mean_DAB_OD","positive_mean_DAB_OD","whole_tissue_DAB_IOD_OD_px","positive_DAB_IOD_OD_px","mean_fit_residual_OD","high_residual_percent_tissue","floor_percent_ROI","above_white_percent_ROI","tissue_area_um2"],rows)],["OD = -ln(max(I,1)/white), clipped at zero; fitted nonnegative stain OD is a relative optical proxy, not concentration. IOD = sum of fitted OD across indicated pixels, not raw grayscale intensity. Green positive, gray tissue, black excluded, magenta residual warning.","自动组织阈值可能排除淡染组织；明确组织ROI更可靠。白参考和染色向量需用单染及空白校准；残差过高需检查。"])}
-function check(){const p={...defaultRGB(),...defaultStains(),den:"Auto tissue OD / 自动组织",tissue:.01,pos:.2,res:.1},v=vectors(p),items=[synth(0,0,v),synth(.6,0,v),synth(.1,.5,v),synth(0,.1,v)],f=fixture(4,1,[0,1,2].map(k=>items.map(x=>x[k])),p),r=run(f).tables[0].rows[0];return [test("tissue excludes white",r[2],3),test("DAB pixels",r[4],1),test("DAB fraction",r[5],100/3),test("positive OD",r[8],.5),test("whole IOD",r[9],.6),test("positive IOD",r[10],.5),test("fit",r[11],0),test("physical area",r[6],.25),test("explicit tissue denominator",run({...f,params:{...p,den:"Drawn tissue ROI / 手绘组织ROI"},regions:[{name:"t",pixels:[0,1,2,3]}]}).tables[0].rows[0][2],4)]}
+ const out=finish(c,[table("IHC / 免疫组化",["ROI","ROI_px","tissue_px","tissue_percent_ROI","DAB_positive_px","DAB_area_percent_tissue","DAB_area_um2","tissue_mean_DAB_OD","positive_mean_DAB_OD","whole_tissue_DAB_IOD_OD_px","positive_DAB_IOD_OD_px","mean_fit_residual_OD","high_residual_percent_tissue","floor_percent_ROI","above_white_percent_ROI","tissue_area_um2"],rows)],["OD = -ln(max(I,1)/white), clipped at zero; fitted nonnegative stain OD is a relative optical proxy, not concentration. IOD = sum of fitted OD across indicated pixels, not raw grayscale intensity. Green positive, gray tissue, black excluded, magenta residual warning.","自动组织阈值可能排除淡染组织；明确组织ROI更可靠。白参考和染色向量需用单染及空白校准；残差过高需检查。"]);out.images.push({name:"DAB二值阳性掩膜 / DAB binary positive mask",width:c.w,height:c.h,data:binary});return out}
+function check(){const p={...defaultRGB(),...defaultStains(),den:"Auto tissue OD / 自动组织",tissue:.01,pos:.2,res:.1},v=vectors(p),items=[synth(0,0,v),synth(.6,0,v),synth(.1,.5,v),synth(0,.1,v)],f=fixture(4,1,[0,1,2].map(k=>items.map(x=>x[k])),p),r=run(f).tables[0].rows[0];return [test("binary positive mask white triplets",run(f).images[1].data.reduce((s,x)=>s+Number(x===255),0),3),test("tissue excludes white",r[2],3),test("DAB pixels",r[4],1),test("DAB fraction",r[5],100/3),test("positive OD",r[8],.5),test("whole IOD",r[9],.6),test("positive IOD",r[10],.5),test("fit",r[11],0),test("physical area",r[6],.25),test("explicit tissue denominator",run({...f,params:{...p,den:"Drawn tissue ROI / 手绘组织ROI"},regions:[{name:"t",pixels:[0,1,2,3]}]}).tables[0].rows[0][2],4)]}
+

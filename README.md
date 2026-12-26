@@ -17,7 +17,7 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 
 | 文件 / File | 显示名称 / Display name | 功能 / Outputs | 状态 / Status |
 |---|---|---|---|
-| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.4.0 candidate |
+| [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.4.1 candidate |
 | [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 candidate |
 | [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.3.0 candidate |
 | [iba1-cd68.js](addons/iba1-cd68.js) | IBA1/CD68 | 2D overlap and CD68 signal within IBA1 mask | v0.1.0 candidate |
@@ -37,7 +37,7 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 | [scratch-wound.js](addons/scratch-wound.js) | 划痕单图 / Scratch wound single frame | Gap area, projected width, matched baseline closure | v0.1.0 candidate |
 | [scratch-wound-timecourse.js](addons/scratch-wound-timecourse.js) | 划痕时间序列 / Scratch wound time course | Registered time-lapse, automatic first-frame baseline | v0.1.0 candidate |
 | [cell-roi-qc.js](addons/cell-roi-qc.js) | 细胞ROI质控 / Cell ROI quality control | Overlap, disconnected masks, border and area flags | v0.1.0 candidate |
-| [ihc-dab-area.js](addons/ihc-dab-area.js) | IHC DAB面积及光密度 / IHC DAB area and OD | Two-stain OD fit, tissue fraction, IOD | v0.1.0 candidate |
+| [ihc-dab-area.js](addons/ihc-dab-area.js) | IHC DAB面积及光密度 / IHC DAB area and OD | Two-stain OD fit, tissue fraction, IOD | v0.1.1 candidate |
 | [ihc-hscore.js](addons/ihc-hscore.js) | IHC阳性细胞及H-score / IHC cell positivity and H-score | Verified per-cell ROI classification, H-score 0–300 | v0.1.0 candidate |
 | [oil-red-o.js](addons/oil-red-o.js) | 油红O脂质负荷 / Oil Red O lipid burden | Red candidate area, coverage | v0.1.0 candidate |
 | [masson-trichrome.js](addons/masson-trichrome.js) | Masson胶原染色 / Masson trichrome | Blue/green candidate area, coverage | v0.1.0 candidate |
@@ -195,4 +195,13 @@ Seven candidates: Nissl color-positive profiles, TTC indirect edema correction, 
 - New fluorescence batch QC: background, clipping, intensity and contrast; ZN native batch export, no automatic cross-file animal/group inference. Expanded metadata audit and integration coverage to all 37 add-ons.
 - Developer-only independent numerical reference script: `python tests/independent_numeric_reference.py` (requires NumPy/SciPy and Node only for validation; not needed to use plugins). [Stage 7 methods and verification](docs/stage7-precision-and-stacks.md).
 
-**Current development status:** 37 candidate add-ons; 289 embedded checks, 112 integration assertions across all 37 modules, and 180 separate NumPy/SciPy synthetic comparisons across 36 cases passed locally. Real microscopy, independent annotations/Fiji/QuPath, and actual desktop host import remain pending. Next stage: empirical validation and usability, not uncontrolled plugin proliferation.
+**Stage 7 historical development status:** 37 candidate add-ons; 289 embedded checks, 112 integration assertions across all 37 modules, and 180 separate NumPy/SciPy synthetic comparisons across 36 cases passed locally. Real microscopy, independent annotations/Fiji/QuPath, and actual desktop host import remain pending. Next stage: empirical validation and usability, not uncontrolled plugin proliferation.
+
+## Stage 8.1 — real-image arithmetic and upstream compatibility / 真实图像验算
+
+- BODIPY v0.4.1 and IHC DAB v0.1.1: a separate lossless black/white threshold-positive mask alongside the colored QC view. BODIPY field burden does not depend on object count.
+- 37 add-ons passed the actual pinned upstream metadata parser and result sanitizer on existing integration fixtures; this is not a desktop UI/import test.
+- Public real H-DAB tissue image: 13 numerical comparisons and exact pixelwise mask agreement with independent SciPy NNLS. Private rendered fluorescence preview: 26 checks in BODIPY burden and object modes; no private data distributed. This is arithmetic agreement, not ground-truth segmentation accuracy or validated raw fluorescence intensity.
+- Optional local benchmark with independent manual binary annotation scores (Dice, IoU, precision, recall), and pinned-source CI job. See [Stage 8.1 validation, limitations and commands](docs/stage8-real-image-validation.md).
+
+**Current status:** 37 candidates, 291 known-answer checks, 112 integration assertions, 180 independent synthetic comparisons, 40 real-image arithmetic checks across two images. Actual desktop imports and assay-specific blinded annotations/reference-program validation still pending. No claim of full release acceptance.

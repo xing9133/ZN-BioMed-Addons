@@ -2,7 +2,7 @@
 {
   "id": "biomed-bodipy",
   "name": "BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "api": 1,
   "purpose": "Measure BODIPY fluorescence intensity and positive area; optionally describe isolated droplets or connected lipid clusters. BODIPY荧光强度、阳性面积及可选脂滴/聚集区域分析。",
   "author": "ZN-BioMed-Addons contributors",
@@ -27,7 +27,7 @@
     "Connected BODIPY areas are candidates, not verified individual lipid droplets. 粘连或成片阳性不能解释为真实脂滴数量。",
     "Optional component-cropped distance marker flooding; one seed per regional maximum plateau, fixed spacing, exact area conservation."
   ],
-  "tested": "Hand-computed synthetic examples via check(); no independent real-image validation yet",
+  "tested": "Known-answer and independent NumPy/SciPy numerical checks; real-image arithmetic exercised on a rendered RGB preview, no manual biological ground truth.",
   "needs": {
     "pixels": "frame",
     "channels": 1,
@@ -221,10 +221,11 @@ function run(input){
   if(p.mode.indexOf("Clusters")===0)notes.push("连接域为荧光聚集候选区域，不能视为真实脂滴数量 / Cluster count is a connected-region count only.");
   let max=1;for(const v of P)if(Number.isFinite(v)&&v>max)max=v;const disp=new Uint8Array(n*3);
   for(let i=0;i<n;i++){const g=Math.max(0,Math.min(220,Math.round(P[i]/max*220))),k=i*3;if(global[i]&&p.mode.indexOf("Lipid")!==0){const col=labels[i]===1?[0,230,0]:labels[i]===2?[80,150,255]:labels[i]===3?[240,80,240]:[255,150,0];disp.set(col,k)}else{disp[k]=global[i]?255:g;disp[k+1]=global[i]?190:g;disp[k+2]=global[i]?20:g;}}
+  const binary=new Uint8Array(n*3);for(let i=0;i<n;i++)if(global[i])binary.fill(255,i*3,i*3+3);
   return {used,notes,tables:[
     {name:"BODIPY汇总 / BODIPY summary",columns:["ROI","ROI_area_px2","positive_area_px2","positive_area_percent","positive_area_um2","field_MFI_raw","field_MFI_bg_corrected","field_integrated_bg_corrected","positive_MFI_raw","positive_MFI_bg_corrected","positive_integrated_bg_corrected","connected_region_candidates","threshold_raw","background_raw","saturated_percent","raw_connected_regions","largest_region_fraction_positive"],rows},
     ...(p.mode.indexOf("Lipid")===0?[]:[{name:"候选区域 / Candidate objects",columns:["ROI","object_id","area_px2","area_um2","centroid_x_px","centroid_y_px","MFI_raw","background_raw","MFI_corrected","touches_boundary"],rows:objects}])
-  ],images:[{name:"BODIPY阳性Mask检查 / Segmentation overlay",width:w,height:h,data:disp}]};
+  ],images:[{name:"BODIPY阳性Mask检查 / Segmentation overlay",width:w,height:h,data:disp},{name:"二值阳性掩膜 / Binary positive mask",width:w,height:h,data:binary}]};
 }
 function oldCheck(){
   const im=Uint8Array.from([0,0,0,0,0,10,10,0,0,0,0,0,0,0,0,0]);
@@ -233,4 +234,5 @@ function oldCheck(){
   const d=run({...sample,params:{...sample.params,mode:"Droplets / 独立脂滴",min:3,max:10,edge:true,ceiling:10}}).tables[0].rows[0];
   const w=17,h=11,v=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x-5)**2+(y-5)**2<=16||(x-11)**2+(y-5)**2<=16)v[y*w+x]=10;const z=run({image:{width:w,height:h},pixels:[v],regions:[],params:{...sample.params,mode:"Droplets / 独立脂滴",min:1,max:1000,sep:4,split:true}}).tables[0].rows[0];const z0=run({image:{width:w,height:h},pixels:[v],regions:[],params:{...sample.params,mode:"Droplets / 独立脂滴",min:1,max:1000,sep:4,split:false}}).tables[0].rows[0];return [{name:"touching discs separated",got:z[11],expected:2,tolerance:0},{name:"touching discs unsplit",got:z0[11],expected:1,tolerance:0},{name:"burden unchanged by split",got:z[2],expected:z0[2],tolerance:0},{name:"burden independent of object exclusion",got:d[2],expected:2,tolerance:0},{name:"excluded objects",got:d[11],expected:0,tolerance:0},{name:"explicit saturation",got:d[14],expected:12.5,tolerance:0},{name:"positive area",got:a[2],expected:2,tolerance:0},{name:"positive fraction (%)",got:a[3],expected:12.5,tolerance:1e-9},{name:"positive mean",got:a[8],expected:10,tolerance:1e-9},{name:"corrected field integral",got:b[7],expected:-12,tolerance:1e-9},{name:"calibrated area (um2)",got:a[4],expected:.5,tolerance:1e-9}];
 }
-function check(){const p={ch:0,mode:'Lipid load / 脂质负荷',tm:'Fixed raw / 固定原始阈值',th:5,bgm:'None / 不扣除',bg:0,min:1,max:100,edge:false},f={image:{width:5,height:1},pixels:[Float64Array.from([10,10,0,10,0])],regions:[],params:p},a=run(f).tables[0].rows[0];let bad=0;try{run({...f,pixels:[Float64Array.from([NaN,10,0,10,0])],regions:[{name:'bg',background:true,pixels:[0]},{name:'roi',pixels:[1,2,3,4]}],params:{...p,bgm:'Background ROIs / 背景ROI'}})}catch(e){bad=1}return oldCheck().concat(splitChecks(),[{name:'largest fraction',got:a[16],expected:2/3,tolerance:1e-9},{name:'nonfinite background rejected',got:bad,expected:1,tolerance:0}])}
+function check(){const p={ch:0,mode:'Lipid load / 脂质负荷',tm:'Fixed raw / 固定原始阈值',th:5,bgm:'None / 不扣除',bg:0,min:1,max:100,edge:false},f={image:{width:5,height:1},pixels:[Float64Array.from([10,10,0,10,0])],regions:[],params:p},a=run(f).tables[0].rows[0];let bad=0;try{run({...f,pixels:[Float64Array.from([NaN,10,0,10,0])],regions:[{name:'bg',background:true,pixels:[0]},{name:'roi',pixels:[1,2,3,4]}],params:{...p,bgm:'Background ROIs / 背景ROI'}})}catch(e){bad=1}const b=run(f).images[1].data;return oldCheck().concat(splitChecks(),[{name:'binary positive mask white triplets',got:b.reduce((s,x)=>s+Number(x===255),0),expected:9,tolerance:0},{name:'largest fraction',got:a[16],expected:2/3,tolerance:1e-9},{name:'nonfinite background rejected',got:bad,expected:1,tolerance:0}])}
+
