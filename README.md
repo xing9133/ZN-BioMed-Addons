@@ -19,6 +19,19 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 |---|---|---|---|
 | [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.3.0 candidate |
 | [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 candidate |
+| [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.2.0 candidate |
+| [iba1-cd68.js](addons/iba1-cd68.js) | IBA1/CD68 | 2D overlap and CD68 signal within IBA1 mask | v0.1.0 candidate |
+| [iba1-abeta.js](addons/iba1-abeta.js) | IBA1/Aβ | Overlap, plaque candidates, distance bands | v0.2.0 candidate |
+| [tandem-lc3.js](addons/tandem-lc3.js) | 双荧光LC3 / Tandem LC3 | Red-only and red/green object candidates | v0.2.0 candidate |
+| [microglia-morphology.js](addons/microglia-morphology.js) | 小胶质细胞形态 / Microglia morphology | Preliminary skeleton and radial crossing analysis | v0.2.0 candidate |
+| [jc1-ratio.js](addons/jc1-ratio.js) | JC-1膜电位 / JC-1 ratio | Corrected red/green ratio | v0.1.0 candidate |
+| [c11-bodipy-oxidation.js](addons/c11-bodipy-oxidation.js) | C11-BODIPY氧化 / C11-BODIPY oxidation | Corrected green/red ratio | v0.1.0 candidate |
+| [oxidative-probe.js](addons/oxidative-probe.js) | ROS/MitoSOX | Relative fluorescence and burden | v0.1.1 candidate |
+| [multimarker-nuclei.js](addons/multimarker-nuclei.js) | 多标记核阳性 / Multi-marker nuclei | EdU/Ki67/TUNEL, double-positive nuclei | v0.1.0 candidate |
+| [live-dead.js](addons/live-dead.js) | 活死细胞核计数 / Live-dead nuclear counting | Total + PI/SYTOX-positive nuclei | v0.1.0 candidate |
+| [gamma-h2ax.js](addons/gamma-h2ax.js) | γH2AX核内斑点 / γH2AX nuclear foci | Foci per scorable nucleus, high coverage flag | v0.1.0 candidate |
+| [mitotracker-network.js](addons/mitotracker-network.js) | 线粒体网络 / MitoTracker network | Footprint, skeleton length, components, junctions | v0.1.0 candidate |
+| [lysotracker.js](addons/lysotracker.js) | 酸性细胞器 / LysoTracker acidic organelles | Raw/corrected fluorescence, area, object candidates | v0.1.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -110,7 +123,7 @@ node tests/check_addons.js
 node tests/integration_validation.js
 ```
 
-The independent integration fixtures cover 7 modules and 14 numerical assertions plus table/image dimensions. **Neither synthetic self-tests nor integration fixtures substitute for real-microscope validation, Fiji/CellProfiler comparison or actual ZN Viewer desktop import.** See [Stage 2 scientific validation matrix](docs/stage2-validation-matrix.md).
+The independent integration fixtures cover 7 modules and 13 numerical assertions (historical Stage 2 baseline) plus table/image dimensions. **Neither synthetic self-tests nor integration fixtures substitute for real-microscope validation, Fiji/CellProfiler comparison or actual ZN Viewer desktop import.** See [Stage 2 scientific validation matrix](docs/stage2-validation-matrix.md).
 
 ## Stage 3 — dual-channel functional probes
 
@@ -123,3 +136,9 @@ The independent integration fixtures cover 7 modules and 14 numerical assertions
 - [ROS/MitoSOX](addons/oxidative-probe.js) v0.1.0: raw and corrected fluorescence, positive area, explicit detector ceiling; 6 synthetic checks.
 - [Multi-marker nuclei](addons/multimarker-nuclei.js) v0.1.0: EdU, Ki67, TUNEL and dual nuclear marker classification; 6 synthetic checks. Fixed nuclear and marker thresholds, no touching-nucleus separation yet.
 - Both are experimental candidates; real images and desktop validation pending. Nuclear positivity is not definitive apoptosis; probe intensity is not specific ROS concentration.
+
+## Stage 3 — completion of functional-probe candidate set
+
+新增四个独立插件：Live-dead (总核+PI/SYTOX)，γH2AX (核内斑点)，MitoTracker (二维骨架网络)，LysoTracker (酸性细胞器负荷)。ROS v0.1.1 拒绝无效显式背景，不再自动回退至百分位数背景。Methods, QC colors, denominators and limitations: [Stage 3 methods](docs/stage3-functional-probes.md).
+
+**Current development status:** 15 candidate add-ons, 97 embedded known-answer checks, 25 integration numerical assertions across 11 modules. All are synthetic CPU tests, not empirical validation. ZN Viewer desktop import, real microscopy comparison and touching-nucleus refinement remain pending. The next candidate development stage is Transwell, wound healing and clonogenic assays.

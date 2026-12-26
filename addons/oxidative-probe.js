@@ -2,7 +2,7 @@
 {
   "id": "biomed-oxidative-probe",
   "name": "ROS与MitoSOX荧光 / Oxidative probe fluorescence",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": 1,
   "purpose": "Relative raw fluorescence of DCF or MitoSOX probe; not specific ROS concentration.",
   "author": "ZN-BioMed-Addons contributors",
@@ -98,11 +98,11 @@ function run(input){
   const w=input.image.width,h=input.image.height,n=w*h,p=input.params,P=input.pixels[p.ch];
   if(!P||P.length!==n)throw Error("需要有效单平面Probe通道 / Valid 2D channel required.");
   const ana=input.regions.filter(r=>!r.background),regs=ana.length?ana:[{name:"Whole image / 全图",pixels:Array.from({length:n},(_,i)=>i)}];
-  const bgids=Array.from(new Set(input.regions.filter(r=>r.background).flatMap(r=>Array.from(r.pixels)))),bgPixels=bgids.filter(i=>i>=0&&i<n).map(i=>P[i]);
+  const bgids=Array.from(new Set(input.regions.filter(r=>r.background).flatMap(r=>Array.from(r.pixels)))),bgPixels=bgids.filter(i=>Number.isInteger(i)&&i>=0&&i<n).map(i=>P[i]);
   if(p.backgroundMode.indexOf("Background ROIs")===0&&!bgPixels.length)throw Error("请绘制背景ROI或更换背景方式 / Draw background ROI or change mode.");
   const bgConst=p.backgroundMode.indexOf("Background ROIs")===0?bgPixels.reduce((a,b)=>a+b,0)/bgPixels.length:
     p.backgroundMode.indexOf("Typed")===0?p.background:p.backgroundMode.indexOf("None")===0?0:NaN;
-  if(Number.isFinite(bgConst)&&bgConst<0)throw Error("背景不能为负");
+  if(p.backgroundMode.indexOf("2nd percentile")!==0&&(!Number.isFinite(bgConst)||bgConst<0))throw Error("背景值无效 / Invalid explicit background");
   const result=[],used=[],positive=new Uint8Array(n),ceiling=Number(p.ceiling)||0;let rawMax=1;for(const v of P)if(Number.isFinite(v)&&v>rawMax)rawMax=v;
   const pixelArea=input.image.pixelSizeUm,areaUm2=pixelArea&&pixelArea.length===2&&pixelArea.every(x=>Number.isFinite(x)&&x>0)?pixelArea[0]*pixelArea[1]:NaN;
   for(const r of regs){
@@ -127,5 +127,5 @@ function run(input){
 }
 function check(){
   const input={image:{width:2,height:2,pixelSizeUm:[.5,.5]},pixels:[Uint8Array.from([0,5,10,15])],regions:[],params:{ch:0,method:"Fixed raw / 固定原始阈值",threshold:7,backgroundMode:"Typed raw / 输入值",background:2}};
-  const q=run(input).tables[0].rows[0];const s=run({...input,params:{...input.params,ceiling:15}}).tables[0].rows[0];return [{name:"explicit saturation",got:s[11],expected:25,tolerance:0},{name:"field MFI",got:q[5],expected:7.5,tolerance:1e-9},{name:"positive pixels",got:q[2],expected:2,tolerance:0},{name:"positive fraction",got:q[3],expected:50,tolerance:0},{name:"field corrected sum",got:q[7],expected:22,tolerance:0},{name:"positive corrected mean",got:q[9],expected:10.5,tolerance:0}];
+  const q=run(input).tables[0].rows[0];const s=run({...input,params:{...input.params,ceiling:15}}).tables[0].rows[0];let rejected=0;try{run({...input,pixels:[Float64Array.from([NaN,5,10,15])],regions:[{name:"bg",background:true,pixels:[0]},{name:"sample",background:false,pixels:[1,2,3]}],params:{...input.params,backgroundMode:"Background ROIs / 背景ROI"}})}catch(e){rejected=1}return [{name:"invalid explicit background rejected",got:rejected,expected:1,tolerance:0},{name:"explicit saturation",got:s[11],expected:25,tolerance:0},{name:"field MFI",got:q[5],expected:7.5,tolerance:1e-9},{name:"positive pixels",got:q[2],expected:2,tolerance:0},{name:"positive fraction",got:q[3],expected:50,tolerance:0},{name:"field corrected sum",got:q[7],expected:22,tolerance:0},{name:"positive corrected mean",got:q[9],expected:10.5,tolerance:0}];
 }
