@@ -117,3 +117,9 @@ The independent integration fixtures cover 7 modules and 14 numerical assertions
 - [JC-1 ratio / 线粒体膜电位](addons/jc1-ratio.js), v0.1.0: background-corrected red/green ROI ratio.
 - [C11-BODIPY oxidation / 脂质过氧化](addons/c11-bodipy-oxidation.js), v0.1.0: corrected green/red ratio and green signal fraction.
 - Five synthetic assertions per plugin passed; real microscopy and desktop validation pending. Ratios are relative fluorescence proxies, not absolute physical or biochemical quantities.
+
+## Stage 3 — oxidative probes and nuclear markers
+
+- [ROS/MitoSOX](addons/oxidative-probe.js) v0.1.0: raw and corrected fluorescence, positive area, explicit detector ceiling; 6 synthetic checks.
+- [Multi-marker nuclei](addons/multimarker-nuclei.js) v0.1.0: EdU, Ki67, TUNEL and dual nuclear marker classification; 6 synthetic checks. Fixed nuclear and marker thresholds, no touching-nucleus separation yet.
+- Both are experimental candidates; real images and desktop validation pending. Nuclear positivity is not definitive apoptosis; probe intensity is not specific ROS concentration.
