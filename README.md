@@ -37,6 +37,13 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 | [scratch-wound.js](addons/scratch-wound.js) | 划痕单图 / Scratch wound single frame | Gap area, projected width, matched baseline closure | v0.1.0 candidate |
 | [scratch-wound-timecourse.js](addons/scratch-wound-timecourse.js) | 划痕时间序列 / Scratch wound time course | Registered time-lapse, automatic first-frame baseline | v0.1.0 candidate |
 | [cell-roi-qc.js](addons/cell-roi-qc.js) | 细胞ROI质控 / Cell ROI quality control | Overlap, disconnected masks, border and area flags | v0.1.0 candidate |
+| [ihc-dab-area.js](addons/ihc-dab-area.js) | IHC DAB面积及光密度 / IHC DAB area and OD | Two-stain OD fit, tissue fraction, IOD | v0.1.0 candidate |
+| [ihc-hscore.js](addons/ihc-hscore.js) | IHC阳性细胞及H-score / IHC cell positivity and H-score | Verified per-cell ROI classification, H-score 0–300 | v0.1.0 candidate |
+| [oil-red-o.js](addons/oil-red-o.js) | 油红O脂质负荷 / Oil Red O lipid burden | Red candidate area, coverage | v0.1.0 candidate |
+| [masson-trichrome.js](addons/masson-trichrome.js) | Masson胶原染色 / Masson trichrome | Blue/green candidate area, coverage | v0.1.0 candidate |
+| [picrosirius-red.js](addons/picrosirius-red.js) | 天狼猩红胶原 / Picrosirius red | Brightfield red and separate polarized candidate area | v0.1.0 candidate |
+| [he-tissue-nuclei.js](addons/he-tissue-nuclei.js) | HE组织及核候选 / H&E tissue and nuclei | Two-stain OD, nuclear candidates | v0.1.0 candidate |
+| [pas-positive-area.js](addons/pas-positive-area.js) | PAS阳性面积 / PAS positive area | Magenta candidate area, tissue coverage | v0.1.0 candidate |
 
 **中英文命名约定 / Bilingual naming:** 文件名和插件 ID 采用稳定的英文 kebab-case；界面 `name`、`purpose`、参数 `label` 使用“中文 / English”。当前 ZN Viewer API v1 没有独立的插件本地化字段，因此两个语言界面均显示同一双语字符串，并非自动切换。
 
@@ -156,4 +163,10 @@ The independent integration fixtures cover 7 modules and 13 numerical assertions
 - Cell morphology: use the upstream **Count and measure objects** (`object-shapes`) for perimeter, circularity, aspect ratio, Feret and solidity. New ROI-QC plugin audits masks for overlapping/disconnected/truncated regions instead of duplicating shape calculations.
 - For batch use, fix calibrated thresholds across comparison groups, inspect QC masks and aggregate within biological replicates. See [Stage 4 methods and workflow](docs/stage4-cell-functional-assays.md).
 
-**Current development status:** 20 experimental candidate add-ons; 141 embedded numerical checks and 44 integration assertions across 16 modules passed locally. Physical microscopy validation and ZN Viewer desktop import still pending. Stage 5 planned: IHC and histochemical stains.
+**Stage 4 historical status:** 20 experimental candidate add-ons; 141 embedded numerical checks and 44 integration assertions across 16 modules passed locally. Physical microscopy validation and ZN Viewer desktop import still pending. Stage 5 planned: IHC and histochemical stains.
+
+## Stage 5 — histological staining
+
+Seven independent candidates: H-DAB optical-density area/IOD, per-cell ROI H-score, Oil Red O, Masson, Picrosirius Red, H&E and PAS. All explicitly require three native R/G/B channels (split/import source RGB if ZN does not expose distinct planes; never use false-color fluorescence composites). White references per channel, fixed thresholds, tissue denominator choice, mask QC. IHC/H&E use two-vector nonnegative OD least-squares fitting; other stains use adjustable HSV color candidates rather than claiming stain-specific deconvolution. Polarized PSR requires a registered tissue ROI and does not identify collagen subtypes. H-score requires reviewed one-cell/compartment ROIs, no automatic cell segmentation. See [Stage 5 methods and workflow](docs/stage5-histology.md).
+
+**Current development status:** 27 experimental candidate add-ons; 203 embedded known-answer checks and 67 integration assertions across 23 modules passed locally. Actual ZN Viewer desktop import and real microscopy / Fiji / QuPath comparisons remain pending. Next: Stage 6 neural histology.
