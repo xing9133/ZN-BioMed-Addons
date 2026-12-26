@@ -111,3 +111,9 @@ node tests/integration_validation.js
 ```
 
 The independent integration fixtures cover 7 modules and 14 numerical assertions plus table/image dimensions. **Neither synthetic self-tests nor integration fixtures substitute for real-microscope validation, Fiji/CellProfiler comparison or actual ZN Viewer desktop import.** See [Stage 2 scientific validation matrix](docs/stage2-validation-matrix.md).
+
+## Stage 3 — dual-channel functional probes
+
+- [JC-1 ratio / 线粒体膜电位](addons/jc1-ratio.js), v0.1.0: background-corrected red/green ROI ratio.
+- [C11-BODIPY oxidation / 脂质过氧化](addons/c11-bodipy-oxidation.js), v0.1.0: corrected green/red ratio and green signal fraction.
+- Five synthetic assertions per plugin passed; real microscopy and desktop validation pending. Ratios are relative fluorescence proxies, not absolute physical or biochemical quantities.
