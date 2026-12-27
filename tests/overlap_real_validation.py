@@ -35,11 +35,13 @@ def main():
         for u,v in zip(actual,expected):
             assert (u is None if v is None else u is not None and np.isclose(u,v,rtol=1e-9,atol=1e-8)),(u,v)
     verify(o["tables"][0]["rows"][0][1:],expected)
+    assert len(o["masks"])==3
     for m,t in zip(o["masks"],[X,Y,Z]):assert np.array_equal(np.asarray(m).reshape(h,w),t.astype(np.uint8)*255)
     checks=16
     if a.mode=="abeta":
         d=ndimage.distance_transform_edt(~Y,sampling=a.um[::-1]) if y else np.full(A.shape,np.inf)
         bands=[d==0,(d>0)&(d<=a.radius),(d>a.radius)&(d<=2*a.radius),(d>2*a.radius)&np.isfinite(d),~np.isfinite(d)]
+        assert len(o["tables"][1]["rows"])==5
         for row,m in zip(o["tables"][1]["rows"],bands):
             n=int(m.sum());k=int((m&X).sum());verify(row[2:],[n,k,100*k/n if n else None,a.radius]);checks+=4
         lab,n=ndimage.label(Y,structure=np.ones((3,3)))
@@ -48,3 +50,4 @@ def main():
     if a.annotation:result["annotation"]=[annotation_scores(m,load_image(f)) for m,f in zip([X,Y,Z],a.annotation)]
     print(json.dumps(result,indent=2,allow_nan=False))
 if __name__=="__main__":main()
+

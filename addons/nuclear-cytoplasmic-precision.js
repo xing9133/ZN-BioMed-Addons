@@ -2,7 +2,7 @@
 {
   "id": "biomed-nc-three-channel",
   "name": "三通道核质比 / Three-channel N/C ratio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "api": 1,
   "purpose": "Nucleus-seeded candidate cell segmentation and raw protein N/C ratio. 核引导候选细胞分割及核质比。",
   "author": "ZN-BioMed-Addons contributors",
@@ -15,7 +15,8 @@
     "Fixed thresholds for nuclear and filled cell-body stains; 4-connected nuclear seeds.",
     "Multi-source geodesic breadth-first expansion within foreground; not equivalent to CellProfiler Propagation.",
     "Cytoplasm = assigned cell minus nuclear pixels; ratio = corrected nuclear mean / corrected cytoplasmic mean.",
-    "Optional component-cropped distance marker flooding; one seed per regional maximum plateau; remains provisional."
+    "Optional component-cropped distance marker flooding; one seed per regional maximum plateau; remains provisional.",
+    "Included-cell nuclear and cytoplasmic binary masks; report unassigned foreground and nuclei."
   ],
   "tested": "Synthetic known-answer fixtures only",
   "needs": {
@@ -126,9 +127,9 @@ function splitChecks(){const w=35,h=9,q=[];for(let y=2;y<7;y++)for(let x=2;x<33;
 function run(input){
  const p=input.params,w=input.image.width,h=input.image.height,n=w*h,N=input.pixels[p.nuc],C=input.pixels[p.cell],S=input.pixels[p.sig];
  if(new Set([p.nuc,p.cell,p.sig]).size!==3||[N,C,S].some(a=>!a||a.length!==n))throw Error("需要三个独立原始通道 / Three distinct channels required");
- if(![p.nt,p.ct,p.bg,p.min].every(Number.isFinite)||p.min<1||p.bg<0)throw Error("Invalid parameters");
+ if(![p.nt,p.ct,p.bg,p.min].every(Number.isFinite)||!Number.isInteger(p.min)||p.min<1||p.bg<0||p.nt<0||p.ct<0)throw Error("Invalid parameters");
  const neighbors=(i,fn)=>{const x=i%w;if(x)fn(i-1);if(x<w-1)fn(i+1);if(i>=w)fn(i-w);if(i<n-w)fn(i+w);};
- const regions=input.regions.filter(r=>!r.background),regs=regions.length?regions:[{name:"Whole image / 全图",pixels:Array.from({length:n},(_,i)=>i)}],rows=[],summary=[],rgb=new Uint8Array(n*3);
+ const regions=input.regions.filter(r=>!r.background),regs=regions.length?regions:[{name:"Whole image / 全图",pixels:Array.from({length:n},(_,i)=>i)}],rows=[],summary=[],rgb=new Uint8Array(n*3),nmMask=new Uint8Array(n*3),cmMask=new Uint8Array(n*3);
  for(const r of regs){
  const roi=new Uint8Array(n),seen=new Uint8Array(n),L=new Int32Array(n),nuclear=new Uint8Array(n),foreground=new Uint8Array(n),queue=new Int32Array(n),groups=[];
  for(const i of r.pixels)if(Number.isInteger(i)&&i>=0&&i<n)roi[i]=1;
@@ -137,11 +138,12 @@ function run(input){
  let tail=0;for(let j=0;j<groups.length;j++)for(const i of groups[j]){L[i]=j+1;queue[tail++]=i;}
  for(let head=0;head<tail;head++){const i=queue[head];neighbors(i,k=>{if(foreground[k]&&!L[k]&&!nuclear[k]){L[k]=L[i];queue[tail++]=k;}});}
  const stats=groups.map(()=>({nn:0,nc:0,sn:0,sc:0,edge:false}));for(let i=0;i<n;i++){if(!L[i])continue;const a=stats[L[i]-1];if(nuclear[i]){a.nn++;a.sn+=S[i];}else{a.nc++;a.sc+=S[i];}if(i%w===0||i%w===w-1||i<w||i>=n-w)a.edge=true;neighbors(i,k=>{if(!roi[k])a.edge=true;});}
- let sum=0,count=0;for(let j=0;j<stats.length;j++){const a=stats[j],nm=a.sn/a.nn-p.bg,cm=a.nc?a.sc/a.nc-p.bg:NaN,valid=(!p.edge||!a.edge)&&cm>0&&nm>=0,ratio=valid?nm/cm:NaN;if(valid){sum+=ratio;count++;}rows.push([r.name,j+1,a.nn,a.nc,nm,cm,ratio,a.edge?"yes":"no",valid?"included":"excluded"]);}
- for(let i=0;i<n;i++)if(L[i]){const k=i*3;rgb[k]=nuclear[i]?30:180;rgb[k+1]=nuclear[i]?180:130;rgb[k+2]=nuclear[i]?255:20;}
- summary.push([r.name,groups.length,count,count?sum/count:NaN]);
+ let sum=0,count=0;const accepted=new Uint8Array(stats.length+1);for(let j=0;j<stats.length;j++){const a=stats[j],nm=a.sn/a.nn-p.bg,cm=a.nc?a.sc/a.nc-p.bg:NaN,valid=(!p.edge||!a.edge)&&cm>0&&nm>=0,ratio=valid?nm/cm:NaN;if(valid){sum+=ratio;count++;accepted[j+1]=1;}rows.push([r.name,j+1,a.nn,a.nc,nm,cm,ratio,a.edge?"yes":"no",valid?"included":"excluded"]);}
+ let unassigned=0,discardedNuc=0;for(let i=0;i<n;i++){if(foreground[i]&&!L[i])unassigned++;if(nuclear[i]&&!L[i])discardedNuc++;if(L[i]&&accepted[L[i]])(nuclear[i]?nmMask:cmMask).fill(255,i*3,i*3+3);if(L[i]){const k=i*3;rgb[k]=nuclear[i]?30:180;rgb[k+1]=nuclear[i]?180:130;rgb[k+2]=nuclear[i]?255:20;}}
+ summary.push([r.name,groups.length,count,count?sum/count:NaN,unassigned,discardedNuc]);
  }
- return {notes:["候选胞质需要连续细胞体染色；鬼笔环肽仅标记纤维时可能低估胞质 / Requires continuous cell-body foreground.","粘连核可选距离峰拆分；等距像素按种子顺序分配；非CellProfiler等价实现 / Optional touching-nucleus split; plateau markers and deterministic ties.","检查分割后方可使用；二维结果非三维核质比 / Inspect masks; 2D only."],used:[{name:"Nuclear threshold",value:p.nt},{name:"Cell threshold",value:p.ct},{name:"Protein background",value:p.bg}],tables:[{name:"汇总 / Summary",columns:["ROI","nuclei","valid_cells","mean_ratio"],rows:summary},{name:"逐细胞 / Cells",columns:["ROI","cell_id","nuclear_pixels","cytoplasmic_pixels","nuclear_MFI_corrected","cytoplasmic_MFI_corrected","NC_ratio","edge","status"],rows}],images:[{name:"核与候选胞质 / Nuclear and cytoplasmic masks",width:w,height:h,data:rgb}]};
+ return {notes:["候选胞质需要连续细胞体染色；鬼笔环肽仅标记纤维时可能低估胞质 / Requires continuous cell-body foreground.","粘连核可选距离峰拆分；等距像素按种子顺序分配；非CellProfiler等价实现 / Optional touching-nucleus split; plateau markers and deterministic ties.","检查分割后方可使用；二维结果非三维核质比 / Inspect masks; 2D only. Binary masks include only ratio-valid cells and are unions across ROIs; unassigned pixels are not silently counted."],used:[{name:"Nuclear threshold",value:p.nt},{name:"Cell threshold",value:p.ct},{name:"Protein background",value:p.bg}],tables:[{name:"汇总 / Summary",columns:["ROI","nuclei","valid_cells","mean_ratio","unassigned_foreground_pixels","unassigned_nuclear_pixels"],rows:summary},{name:"逐细胞 / Cells",columns:["ROI","cell_id","nuclear_pixels","cytoplasmic_pixels","nuclear_MFI_corrected","cytoplasmic_MFI_corrected","NC_ratio","edge","status"],rows}],images:[{name:"核与候选胞质 / Nuclear and cytoplasmic masks",width:w,height:h,data:rgb},{name:"Included nuclear binary mask",width:w,height:h,data:nmMask},{name:"Included cytoplasmic binary mask",width:w,height:h,data:cmMask}]};
 }
 function oldCheck(){const N=new Uint16Array(25),C=new Uint16Array(25),S=new Uint16Array(25);for(const i of [6,7,8,11,12,13,16,17,18]){C[i]=20;S[i]=12;}N[12]=20;S[12]=22;const input={image:{width:5,height:5},pixels:[N,C,S],regions:[],params:{nuc:0,cell:1,sig:2,nt:10,ct:10,min:1,bg:2,edge:true}};const a=run(input).tables[1].rows[0];const w=17,h=11,N2=new Uint8Array(w*h),C2=new Uint8Array(w*h),S2=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x-5)**2+(y-5)**2<=16||(x-11)**2+(y-5)**2<=16){N2[y*w+x]=20;C2[y*w+x]=20;S2[y*w+x]=10;}const z=run({image:{width:w,height:h},pixels:[N2,C2,S2],regions:[],params:{...input.params,min:1,edge:false,split:true,sep:4}}).tables[0].rows[0];return [{name:"touching nuclei split",got:z[1],expected:2,tolerance:0},{name:"nuclear pixels",got:a[2],expected:1,tolerance:0},{name:"cytoplasmic pixels",got:a[3],expected:8,tolerance:0},{name:"nuclear corrected",got:a[4],expected:20,tolerance:0},{name:"cytoplasmic corrected",got:a[5],expected:10,tolerance:0},{name:"ratio",got:a[6],expected:2,tolerance:0}];}
-function check(){return oldCheck().concat(splitChecks())}
+function check(){const N=new Uint8Array(25),C=new Uint8Array(25),S=new Uint8Array(25);for(const i of [6,7,8,11,12,13,16,17,18,0]){C[i]=20;S[i]=12;}N[12]=20;S[12]=22;const f={image:{width:5,height:5},pixels:[N,C,S],regions:[],params:{nuc:0,cell:1,sig:2,nt:10,ct:10,min:1,bg:2,edge:true}},o=run(f),count=i=>o.images[i].data.reduce((s,x)=>s+(x===255),0)/3;return oldCheck().concat(splitChecks(),[{name:"included nuclear mask",got:count(1),expected:1,tolerance:0},{name:"included cytoplasm mask",got:count(2),expected:8,tolerance:0},{name:"unseeded foreground reported",got:o.tables[0].rows[0][4],expected:1,tolerance:0}])}
+

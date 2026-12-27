@@ -19,11 +19,11 @@ Only import code you trust. ZN Viewer runs custom add-ons in an isolated worker;
 |---|---|---|---|
 | [bodipy-lipid-analysis.js](addons/bodipy-lipid-analysis.js) | BODIPY脂质负荷与脂滴分析 / BODIPY Lipid Analysis | Whole-ROI MFI, corrected MFI/IntDen, area, optional seeded droplet split | v0.4.1 candidate |
 | [filipin-cholesterol.js](addons/filipin-cholesterol.js) | Filipin游离胆固醇荧光定量 / Filipin Cholesterol Fluorescence | Whole-ROI MFI, corrected IntDen, positive area | v0.2.0 candidate |
-| [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.3.0 candidate |
-| [iba1-cd68.js](addons/iba1-cd68.js) | IBA1/CD68 | 2D overlap and CD68 signal within IBA1 mask | v0.1.0 candidate |
-| [iba1-abeta.js](addons/iba1-abeta.js) | IBA1/Aβ | Overlap, plaque candidates, distance bands | v0.2.0 candidate |
-| [tandem-lc3.js](addons/tandem-lc3.js) | 双荧光LC3 / Tandem LC3 | Red-only and red/green object candidates | v0.3.0 candidate |
-| [microglia-morphology.js](addons/microglia-morphology.js) | 小胶质细胞形态 / Microglia morphology | Preliminary skeleton and radial crossing analysis | v0.3.0 candidate |
+| [nuclear-cytoplasmic-precision.js](addons/nuclear-cytoplasmic-precision.js) | 核质比 / N/C ratio | Three-channel nuclear/cytoplasmic MFI ratio | v0.3.1 candidate |
+| [iba1-cd68.js](addons/iba1-cd68.js) | IBA1/CD68 | 2D overlap and CD68 signal within IBA1 mask | v0.2.0 candidate |
+| [iba1-abeta.js](addons/iba1-abeta.js) | IBA1/Aβ | Overlap, plaque candidates, distance bands | v0.3.0 candidate |
+| [tandem-lc3.js](addons/tandem-lc3.js) | 双荧光LC3 / Tandem LC3 | Red-only and red/green object candidates | v0.3.1 candidate |
+| [microglia-morphology.js](addons/microglia-morphology.js) | 小胶质细胞形态 / Microglia morphology | Preliminary skeleton and radial crossing analysis | v0.3.1 candidate |
 | [jc1-ratio.js](addons/jc1-ratio.js) | JC-1膜电位 / JC-1 ratio | Corrected red/green ratio | v0.1.0 candidate |
 | [c11-bodipy-oxidation.js](addons/c11-bodipy-oxidation.js) | C11-BODIPY氧化 / C11-BODIPY oxidation | Corrected green/red ratio | v0.1.0 candidate |
 | [oxidative-probe.js](addons/oxidative-probe.js) | ROS/MitoSOX | Relative fluorescence and burden | v0.1.1 candidate |
@@ -204,4 +204,11 @@ Seven candidates: Nissl color-positive profiles, TTC indirect edema correction, 
 - Public real H-DAB tissue image: 13 numerical comparisons and exact pixelwise mask agreement with independent SciPy NNLS. Private rendered fluorescence preview: 26 checks in BODIPY burden and object modes; no private data distributed. This is arithmetic agreement, not ground-truth segmentation accuracy or validated raw fluorescence intensity.
 - Optional local benchmark with independent manual binary annotation scores (Dice, IoU, precision, recall), and pinned-source CI job. See [Stage 8.1 validation, limitations and commands](docs/stage8-real-image-validation.md).
 
-**Current status:** 37 candidates, 291 known-answer checks, 112 integration assertions, 180 independent synthetic comparisons, 40 real-image arithmetic checks across two images. Actual desktop imports and assay-specific blinded annotations/reference-program validation still pending. No claim of full release acceptance.
+**Stage 8.1 historical status:** 37 candidates, 291 known-answer checks, 112 integration assertions, 180 independent synthetic comparisons, 40 real-image arithmetic checks across two images. Actual desktop imports and assay-specific blinded annotations/reference-program validation still pending. No claim of full release acceptance.
+
+## Stage 8.2–8.3 — dual-channel and cell-level QC
+
+- IBA1/CD68 v0.2.0 and IBA1/Aβ v0.3.0: calibrated areas and binary masks. Independent CLI executed on synthetic native TIFFs, including empty masks and threshold ties.
+- Three-channel N/C, tandem LC3 and microglia morphology v0.3.1: separate binary QC masks and explicit unassigned/invalid/boundary flags; existing measurement columns retained.
+- New independent regression: 509 comparisons over 35 synthetic cases (8 overlap, 12 LC3, 12 N/C, 3 morphology); all passed locally. Added to CI. **Current status:** 37 candidates, 311 embedded checks, 112 integration assertions, 180 Stage 7 independent synthetic comparisons, plus 509 Stage 8.2–8.3 synthetic comparisons. Prior 40 real-image arithmetic checks remain historical; true assay-specific annotated microscopy and Windows desktop acceptance remain pending.
+- [Stage 8.2–8.3 verification and limitations](docs/stage83-validation.md).

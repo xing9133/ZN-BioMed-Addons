@@ -39,3 +39,6 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/scikit-image/scikit-image/v0.23.2/skimage/data/ihc.png -o /tmp/ihc.png
           echo 'f8dd1aa387ddd1f49d8ad13b50921b237df8e9b262606d258770687b0ef93cef  /tmp/ihc.png' | sha256sum -c -
           python tests/real_image_validation.py ihc /tmp/ihc.png
+
+      - name: Stage 8.2-8.3 independent synthetic TIFF and graph regression
+        run: python tests/stage83_regression.py

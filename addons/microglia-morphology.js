@@ -2,7 +2,7 @@
 {
   "id": "biomed-microglia-morphology",
   "name": "小胶质细胞骨架形态 / Microglia skeleton morphology",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "api": 1,
   "purpose": "ROI foreground area and 2D skeleton graph metrics; use isolated single-cell ROIs.",
   "author": "ZN-BioMed-Addons contributors",
@@ -13,7 +13,8 @@
     "Microglial morphology, Front Cell Neurosci 2022 doi:10.3389/fncel.2021.811061"
   ],
   "method": [
-    "Per-ROI padded thinning and undirected graph with diagonal shortcut suppression; soma optional verified mask; Sholl radial crossings from same ROI graph, not combined overlay."
+    "Per-ROI padded thinning and undirected graph with diagonal shortcut suppression; soma optional verified mask; Sholl radial crossings from same ROI graph, not combined overlay.",
+    "Export foreground and skeleton binary masks; flag disconnected foreground and ROI boundary contact."
   ],
   "tested": "Synthetic fixtures only",
   "needs": {
@@ -116,17 +117,18 @@ function graph(m,w,h,s){
 }
 function run(input){const p=input.params,c=setup(input,[p.ch]),[A]=c.arrays,step=p.step===undefined?5:p.step;if(!Number.isFinite(p.th)||p.th<0||!Number.isFinite(step)||step<=0)throw Error("Invalid threshold/radial step");
  const useSoma=p.center==="Verified soma ROI / 已核对胞体ROI",rs=c.regions.filter(r=>!String(r.name).endsWith("/soma")),somata=c.regions.filter(r=>String(r.name).endsWith("/soma"));if(!rs.length)throw Error("Draw cell ROI");
- const rows=[],radial=[],unit=c.scale?"um":"px",units=c.scale||[1,1];
- for(const r of rs){const roi=maskFor(r,c),m=threshold(A,roi,p.th);let area=0,sx=0,sy=0;for(let i=0;i<c.n;i++)if(m[i]){area++;sx+=i%c.w;sy+=Math.floor(i/c.w);color(c,[i],0,70,0)}
+ const rows=[],radial=[],fgMask=new Uint8Array(c.n*3),skMask=new Uint8Array(c.n*3),unit=c.scale?"um":"px",units=c.scale||[1,1];
+ for(const r of rs){const roi=maskFor(r,c),m=threshold(A,roi,p.th);let area=0,sx=0,sy=0;for(let i=0;i<c.n;i++)if(m[i]){fgMask.fill(255,i*3,i*3+3);area++;sx+=i%c.w;sy+=Math.floor(i/c.w);color(c,[i],0,70,0)}
  const soma=new Uint8Array(c.n);let sn=0,ssx=0,ssy=0;if(useSoma){const sr=somata.filter(s=>s.name===r.name+"/soma");if(sr.length!==1)throw Error("One matching soma ROI named cell/soma required");const sm=maskFor(sr[0],c);for(let i=0;i<c.n;i++)if(sm[i]){if(!roi[i])throw Error("Soma must be inside cell ROI");soma[i]=1;sn++;ssx+=i%c.w;ssy+=Math.floor(i/c.w)}if(!sn)throw Error("Empty soma")}
  const cx=useSoma?ssx/sn:avg(sx,area),cy=useSoma?ssy/sn:avg(sy,area),sk=thin(m,c.w,c.h);for(const q of components(m,c.w,c.h))if(!q.some(i=>sk[i]))sk[q[Math.floor(q.length/2)]]=1;
- const g=graph(sk,c.w,c.h,c.scale),hits=new Map();let process=0,attachment=0,maxRadius=0;const radialOf=i=>Math.hypot((i%c.w-cx)*units[0],(Math.floor(i/c.w)-cy)*units[1]);
+ const fgComponents=components(m,c.w,c.h),clipped=fgComponents.some(q=>edge(q,roi,c.w,c.h));for(let i=0;i<c.n;i++)if(sk[i])skMask.fill(255,i*3,i*3+3);const g=graph(sk,c.w,c.h,c.scale),hits=new Map();let process=0,attachment=0,maxRadius=0;const radialOf=i=>Math.hypot((i%c.w-cx)*units[0],(Math.floor(i/c.w)-cy)*units[1]);
  for(const [i,ns] of g.adj){maxRadius=Math.max(maxRadius,radialOf(i));color(c,[i],g.jmask[i]?255:0,g.jmask[i]?0:220,0);for(const j of ns)if(i<j){const x=(i%c.w-cx)*units[0],y=(Math.floor(i/c.w)-cy)*units[1],dx=(j%c.w-i%c.w)*units[0],dy=(Math.floor(j/c.w)-Math.floor(i/c.w))*units[1],len=Math.hypot(dx,dy),r0=Math.hypot(x,y),r1=Math.hypot(x+dx,y+dy);if(useSoma){if(!soma[i]&&!soma[j])process+=len;else if(soma[i]!==soma[j])attachment++}
  const t=-(x*dx+y*dy)/(len*len),rmin=t>0&&t<1?Math.hypot(x+t*dx,y+t*dy):Math.min(r0,r1);
  function cross(a,b){const lo=Math.min(a,b),hi=Math.max(a,b);for(let k=Math.floor(lo/step+1e-10)+1;k*step<=hi+1e-9;k++){if(k>10000)throw Error("Radial step too small");hits.set(k,(hits.get(k)||0)+1)}}
  if(t>0&&t<1){cross(r0,rmin);cross(rmin,r1)}else cross(r0,r1)
  }}
  for(let j=1;j*step<=maxRadius+1e-9;j++){if(j>10000)throw Error("Radial step too small");radial.push([r.name,cx,cy,j*step,hits.get(j)||0,unit,useSoma?"verified_soma":"centroid_proxy"])}
- rows.push([r.name,area,c.scale?area*units[0]*units[1]:NaN,g.vertices,g.ends,g.junction,g.length,unit,g.junctionClusters,g.count,useSoma?sn:NaN,useSoma&&c.scale?sn*units[0]*units[1]:NaN,useSoma?process:NaN,useSoma?attachment:NaN]);}
- return result(c,[table("骨架 / Skeleton",["ROI","foreground_px2","foreground_um2","skeleton_pixels","endpoint_pixels","junction_pixels","graph_length","length_unit","junction_clusters","skeleton_components","soma_px","soma_um2","process_graph_length_outside_soma","soma_boundary_edges"],rows),table("Sholl / 径向交点",["ROI","centroid_x_px","centroid_y_px","radius","edge_crossings","radius_unit","center_source"],radial)],["Isolated single-cell ROIs only for biological morphology; whole field is a network summary. For verified soma mode name the parent ROI cell1 and soma cell1/soma. Manual soma area and process length using edges entirely outside soma; attachments counted separately. No automatic soma or rooted branch orders.","Per-ROI skeleton graph, not shared RGB overlay; diagonal shortcuts suppressed. Radial intersections are graph-edge approximations, tangent/vertex conventions may differ from Fiji. Centroid is proxy, not confirmed soma."],p)}
-function check(){const P=new Uint8Array(25);P[11]=P[12]=P[13]=10;const f={image:{width:5,height:5,pixelSizeUm:[.5,.5]},pixels:[P],regions:[],params:{ch:0,th:5,step:.5}},o=run(f),a=o.tables[0].rows[0],z=o.tables[1].rows[0],m=run({...f,regions:[{name:"cell",pixels:[11,12,13]},{name:"cell/soma",pixels:[12]}],params:{...f.params,center:"Verified soma ROI / 已核对胞体ROI"}}).tables[0].rows[0];return [test("area",a[1],3),test("endpoints",a[4],2),test("length",a[6],1),test("center",z[1],2),test("crossings",z[4],2),test("manual soma area",m[10],1),test("attachments",m[13],2),test("outside length",m[12],0)]}
+ rows.push([r.name,area,c.scale?area*units[0]*units[1]:NaN,g.vertices,g.ends,g.junction,g.length,unit,g.junctionClusters,g.count,useSoma?sn:NaN,useSoma&&c.scale?sn*units[0]*units[1]:NaN,useSoma?process:NaN,useSoma?attachment:NaN,fgComponents.length,clipped?"yes":"no"]);}
+ const out=result(c,[table("骨架 / Skeleton",["ROI","foreground_px2","foreground_um2","skeleton_pixels","endpoint_pixels","junction_pixels","graph_length","length_unit","junction_clusters","skeleton_components","soma_px","soma_um2","process_graph_length_outside_soma","soma_boundary_edges","foreground_components","touches_roi_boundary"],rows),table("Sholl / 径向交点",["ROI","centroid_x_px","centroid_y_px","radius","edge_crossings","radius_unit","center_source"],radial)],["Isolated single-cell ROIs only for biological morphology; whole field is a network summary. For verified soma mode name the parent ROI cell1 and soma cell1/soma. Manual soma area and process length using edges entirely outside soma; attachments counted separately. No automatic soma or rooted branch orders.","Per-ROI skeleton graph, not shared RGB overlay; diagonal shortcuts suppressed. Radial intersections are graph-edge approximations, tangent/vertex conventions may differ from Fiji. Centroid is proxy, not confirmed soma. Disconnected foreground or ROI-boundary contact requires manual review. Masks are unions across ROIs."],p);out.images.push({name:"Foreground binary mask",width:c.w,height:c.h,data:fgMask},{name:"Skeleton binary mask",width:c.w,height:c.h,data:skMask});return out}
+function check(){const P=new Uint8Array(25);P[11]=P[12]=P[13]=10;const f={image:{width:5,height:5,pixelSizeUm:[.5,.5]},pixels:[P],regions:[],params:{ch:0,th:5,step:.5}},o=run(f),a=o.tables[0].rows[0],z=o.tables[1].rows[0],m=run({...f,regions:[{name:"cell",pixels:[11,12,13]},{name:"cell/soma",pixels:[12]}],params:{...f.params,center:"Verified soma ROI / 已核对胞体ROI"}}).tables[0].rows[0];return [test("area",a[1],3),test("endpoints",a[4],2),test("length",a[6],1),test("center",z[1],2),test("crossings",z[4],2),test("manual soma area",m[10],1),test("attachments",m[13],2),test("outside length",m[12],0),test("foreground mask",o.images[1].data.reduce((s,v)=>s+(v===255),0),9),test("skeleton mask",o.images[2].data.reduce((s,v)=>s+(v===255),0),9),test("foreground components",a[14],1)]}
+
