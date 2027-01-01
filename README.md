@@ -210,5 +210,11 @@ Seven candidates: Nissl color-positive profiles, TTC indirect edema correction, 
 
 - IBA1/CD68 v0.2.0 and IBA1/Aβ v0.3.0: calibrated areas and binary masks. Independent CLI executed on synthetic native TIFFs, including empty masks and threshold ties.
 - Three-channel N/C, tandem LC3 and microglia morphology v0.3.1: separate binary QC masks and explicit unassigned/invalid/boundary flags; existing measurement columns retained.
-- New independent regression: 509 comparisons over 35 synthetic cases (8 overlap, 12 LC3, 12 N/C, 3 morphology); all passed locally. Added to CI. **Current status:** 37 candidates, 311 embedded checks, 112 integration assertions, 180 Stage 7 independent synthetic comparisons, plus 509 Stage 8.2–8.3 synthetic comparisons. Prior 40 real-image arithmetic checks remain historical; true assay-specific annotated microscopy and Windows desktop acceptance remain pending.
+- New independent regression: 509 comparisons over 35 synthetic cases (8 overlap, 12 LC3, 12 N/C, 3 morphology); all passed locally. Added to CI. **Stage 8.2–8.3 historical status:** 37 candidates, 311 embedded checks, 112 integration assertions, 180 Stage 7 independent synthetic comparisons, plus 509 Stage 8.2–8.3 synthetic comparisons. Prior 40 real-image arithmetic checks remain historical; true assay-specific annotated microscopy and Windows desktop acceptance remain pending.
 - [Stage 8.2–8.3 verification and limitations](docs/stage83-validation.md).
+
+## Stage 8.4a — actual ImageJ reference comparison
+
+- Ran published ImageJ 1.54p Java APIs locally against BODIPY, IBA1/CD68, IBA1/Aβ, LC3, N/C and simple skeleton metrics. 256 comparisons over one real public fluorescence proxy and five synthetic cases passed. Fixed-threshold masks, intensity arithmetic, candidate counts and simple geometry only; no assay-specific segmentation accuracy claim.
+- Added pinned ImageJ reference harness and CI job. [Stage 8.4a report and reproducible commands](docs/stage84-imagej-crosscheck.md).
+- Current development: 37 candidate plugins, 311 embedded tests, 112 integration assertions, 689 independent synthetic comparisons from prior stages, 40 historical real-image arithmetic checks plus 256 direct ImageJ comparisons. CellProfiler, QuPath, Fiji extensions and actual ZN desktop acceptance pending.

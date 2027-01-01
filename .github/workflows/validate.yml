@@ -42,3 +42,28 @@ jobs:
 
       - name: Stage 8.2-8.3 independent synthetic TIFF and graph regression
         run: python tests/stage83_regression.py
+  imagej-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install reference harness dependencies
+        run: python -m pip install numpy scipy pillow
+      - name: Fetch pinned ImageJ and public sample
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/net/imagej/ij/1.54p/ij-1.54p.jar -o /tmp/ij.jar
+          echo '2e1a09961dfb41cee66ddc821b2577a41a072566ce45a49bae69267099741e20  /tmp/ij.jar' | sha256sum -c -
+          curl -fsSL --retry 3 https://imagej.net/ij/images/FluorescentCells.zip -o /tmp/FluorescentCells.zip
+          echo '38507fab9787016fad6204239fb0e56437e7513f57d362cec644cd363faadda7  /tmp/FluorescentCells.zip' | sha256sum -c -
+          unzip -p /tmp/FluorescentCells.zip FluorescentCells.tif > /tmp/FluorescentCells.tif
+      - name: Execute actual ImageJ 1.54p cross-checks
+        run: python tests/imagej_crosscheck.py --jar /tmp/ij.jar --sample /tmp/FluorescentCells.tif
