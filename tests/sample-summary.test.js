@@ -1,0 +1,15 @@
+const {summarize}=require("../tools/sample-summary.js");
+const assert=require("node:assert/strict");
+const a={group:"Control",sample:"M1",field:"F1",qc:"include",value:2,numerator:1,denominator:2};
+const b={...a,field:"F2",value:4,numerator:9,denominator:10};
+const c={...a,sample:"M2",value:10};
+assert.deepEqual(summarize([a,b,c]).map(x=>x.value),[3,10]);
+assert.equal(summarize([a,b],"ratio")[0].value,10/12*100);
+assert.throws(()=>summarize([a,a]));
+assert.throws(()=>summarize([a,{...b,group:"Other"}]));
+assert.throws(()=>summarize([{...a,qc:"exclude"}]));
+assert.equal(summarize([{...a,qc:"exclude",reason:"blur"}])[0].value,null);
+assert.throws(()=>summarize([{...a,value:null}]));
+assert.throws(()=>summarize([{...a,denominator:0}],"ratio"));
+assert.throws(()=>summarize([{...a,sample:""}]));
+console.log("PASS 9 sample summary checks");

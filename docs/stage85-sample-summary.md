@@ -1,0 +1,3 @@
+# Stage 8.5.1 sample aggregation
+
+Independent Node module, not a ZN Viewer plugin. Input is explicitly mapped field-level records: group, sample (globally unique biological replicate), field (unique within sample), qc (include/exclude), reason for exclusions, value for mean or numerator/denominator for pooled percentage. No filename inference. Mean gives equal field weight; ratio pools counts or areas with matching units. All-excluded samples return null. No group hypothesis tests. Do not use object-level rows directly; first produce nonoverlapping field-level summaries. CSV adapter and desktop export acceptance pending.
