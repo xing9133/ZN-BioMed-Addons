@@ -1,0 +1,15 @@
+const {parseCSV,mapFields,exportCSV}=require("../tools/csv-adapter.js");
+const {summarize}=require("../tools/sample-summary.js");
+const assert=require("node:assert/strict");
+const csv='\uFEFF组,样本,视野,QC,阳性,总数\r\n对照,M1,"F,1",include,2,10\r\n对照,M1,F2,include,8,10\r\n';
+const map={group:"组",sample:"样本",field:"视野",qc:"QC",numerator:"阳性",denominator:"总数"};
+assert.equal(summarize(mapFields(parseCSV(csv),map,"ratio"),"ratio")[0].value,50);
+assert.equal(parseCSV('a,b\n"x""y","z\nq"')[0].a,'x"y');
+assert.equal(parseCSV('a,b\n"x""y","z\nq"')[0].b,'z\nq');
+assert.throws(()=>parseCSV("a,a\n1,2"));
+assert.throws(()=>parseCSV("a,b\n1"));
+assert.throws(()=>parseCSV('a\n"x'));
+assert.throws(()=>mapFields(parseCSV(csv),{...map,sample:"missing"},"ratio"));
+assert.throws(()=>summarize(mapFields(parseCSV(csv.replace(",2,10",",,10")),map,"ratio"),"ratio"));
+assert.equal(parseCSV(exportCSV([{sample:"=1+1",value:-2}],["sample","value"]))[0].sample,"'=1+1");
+assert.equal(parseCSV(exportCSV([{sample:"中文",value:-2}],["sample","value"]))[0].value,"-2");

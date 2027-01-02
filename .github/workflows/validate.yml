@@ -17,6 +17,8 @@ jobs:
         run: node tests/integration_validation.js
       - name: Validate sample aggregation
         run: node tests/sample-summary.test.js
+      - name: Validate CSV adapter
+        run: node tests/csv-adapter.test.js
   empirical:
     runs-on: ubuntu-latest
     steps:
